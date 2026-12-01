@@ -4,6 +4,7 @@ import { fetchBranches } from './data/stores';
 import type { CategoryId, LayoutMode, Store } from './types';
 import { StoreListPanel } from './components/StoreListPanel';
 import { StoreMap } from './components/StoreMap';
+import { HeaderBar } from './components/HeaderBar';
 
 export function App() {
   const [activeCategory, setActiveCategory] = useState<CategoryId>('grocery');
@@ -62,7 +63,9 @@ export function App() {
   }, []);
 
   return (
-    <main className={`app-shell app-shell--${layoutMode}`}>
+    <div className="app-root">
+      <HeaderBar storeCount={filteredStores.length} isLoading={isLoading} />
+      <main className={`app-shell app-shell--${layoutMode}`}>
       {layoutMode !== 'map' && (
         <StoreListPanel
           activeCategory={activeCategory}
@@ -139,7 +142,8 @@ export function App() {
           flyToTrigger={flyToTrigger}
         />
       )}
-    </main>
+      </main>
+    </div>
   );
 }
 
