@@ -76,16 +76,13 @@ export function App() {
 
   return (
     <div className="app-root">
-      <HeaderBar
-        storeCount={filteredStores.length}
-        isLoading={isLoading}
-        showCount={pageMode === 'map' && activeCategory === 'grocery_store'}
-        showBack={pageMode === 'map'}
-        onBack={handleBackHome}
-      />
-
       {pageMode === 'home' ? (
         <>
+          <HeaderBar
+            storeCount={filteredStores.length}
+            isLoading={isLoading}
+            showCount={false}
+          />
           <CategoriesBar onOpenGroceryMap={handleOpenGroceryMap} />
           <main className="empty-landing" aria-label="Spotlot home" />
         </>
@@ -160,6 +157,7 @@ export function App() {
             <StoreMap
               activeCategory={activeCategory}
               onCategoryChange={handleMapCategoryChange}
+              onBack={handleBackHome}
               stores={filteredStores}
               selectedStoreId={selectedStoreId}
               onSelectStore={handleSelectStore}

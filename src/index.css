@@ -449,10 +449,51 @@ body,
   height: 100%;
 }
 
+/* Top Floating Back, Cart & User Icons inside Map */
+.map-top-actions {
+  position: absolute;
+  top: 14px;
+  left: 20px;
+  right: 16px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.map-top-actions__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-float-icon-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #e8eaed;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #3c4043;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.map-float-icon-btn:hover {
+  background-color: #f8f9fa;
+  color: #202124;
+}
+
 /* Top-Left Floating Category Pills */
 .category-pills {
   position: absolute;
-  top: 16px;
+  top: 62px;
   left: 20px;
   z-index: 15;
   display: flex;
@@ -505,7 +546,7 @@ body,
 /* Top-Right Floating Map Controls */
 .map-controls-top-right {
   position: absolute;
-  top: 16px;
+  top: 62px;
   right: 16px;
   z-index: 15;
   display: flex;
@@ -778,8 +819,14 @@ body,
     min-height: 0;
   }
 
-  .category-pills {
+  .map-top-actions {
     top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .category-pills {
+    top: 60px;
     left: 12px;
     right: 12px;
     flex-wrap: nowrap;
@@ -801,7 +848,7 @@ body,
   }
 
   .map-controls-top-right {
-    top: 56px;
+    top: 104px;
     right: 12px;
   }
 

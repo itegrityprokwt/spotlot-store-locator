@@ -7,6 +7,8 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
+  ArrowLeft,
+  User,
   ShoppingCart,
   Apple,
   Store as StoreIcon,
@@ -114,6 +116,7 @@ function createPinSvg(isSelected: boolean): string {
 interface StoreMapProps {
   activeCategory: CategoryId;
   onCategoryChange: (category: CategoryId) => void;
+  onBack: () => void;
   stores: Store[];
   selectedStoreId: string | null;
   onSelectStore: (store: Store) => void;
@@ -124,6 +127,7 @@ interface StoreMapProps {
 export function StoreMap({
   activeCategory,
   onCategoryChange,
+  onBack,
   stores,
   selectedStoreId,
   onSelectStore,
@@ -510,7 +514,39 @@ export function StoreMap({
     <section className="map-panel" aria-label="Interactive store map">
       <div ref={mapContainerRef} className="map-canvas" />
 
-      {/* Top-Left Floating Category Pills */}
+      {/* Top Floating Back, Cart & User Profile Icons inside Map */}
+      <div className="map-top-actions">
+        <button
+          type="button"
+          className="map-float-icon-btn"
+          onClick={onBack}
+          aria-label="Back to home"
+          title="Back"
+        >
+          <ArrowLeft size={20} strokeWidth={2} />
+        </button>
+
+        <div className="map-top-actions__right">
+          <button
+            type="button"
+            className="map-float-icon-btn"
+            aria-label="Cart"
+            title="Cart"
+          >
+            <ShoppingCart size={20} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            className="map-float-icon-btn"
+            aria-label="User profile"
+            title="User profile"
+          >
+            <User size={20} strokeWidth={2} />
+          </button>
+        </div>
+      </div>
+
+      {/* Floating Category Pills */}
       <div className="category-pills" role="tablist" aria-label="Map categories">
         {MAP_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
