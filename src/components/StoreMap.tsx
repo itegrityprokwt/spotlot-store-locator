@@ -22,23 +22,27 @@ const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const FALLBACK_VECTOR_STYLE_URL =
   'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
 
-const OSM_RASTER_STYLE: StyleSpecification = {
+const CLEAN_RASTER_STYLE: StyleSpecification = {
   version: 8,
   sources: {
-    'osm-raster': {
+    'carto-voyager-raster': {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: [
+        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+      ],
       tileSize: 256,
-      attribution: '© OpenStreetMap contributors',
+      attribution: '© OpenStreetMap contributors © CARTO',
     },
   },
   layers: [
     {
-      id: 'osm-raster-layer',
+      id: 'carto-voyager-raster-layer',
       type: 'raster',
-      source: 'osm-raster',
+      source: 'carto-voyager-raster',
       minzoom: 0,
-      maxzoom: 19,
+      maxzoom: 20,
     },
   ],
 };
@@ -82,7 +86,9 @@ function hideThirdPartyPoiLayers(map: MapLibreMap) {
       idLower.includes('airport') ||
       idLower.includes('aerodrome') ||
       idLower.includes('transit') ||
-      idLower.includes('rail');
+      idLower.includes('rail') ||
+      idLower.includes('station') ||
+      idLower.includes('icon');
 
     if (hasIconImage || isPoiLayerId) {
       if (map.getLayer(layer.id)) {
@@ -191,7 +197,7 @@ export function StoreMap({
       } else if (styleTierRef.current === 1) {
         styleTierRef.current = 2;
         tileLoaded = false;
-        map.setStyle(OSM_RASTER_STYLE);
+        map.setStyle(CLEAN_RASTER_STYLE);
       }
     };
 
