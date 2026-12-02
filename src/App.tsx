@@ -5,9 +5,10 @@ import type { CategoryId, LayoutMode, Store } from './types';
 import { StoreListPanel } from './components/StoreListPanel';
 import { StoreMap } from './components/StoreMap';
 import { HeaderBar } from './components/HeaderBar';
+import { CategoriesBar } from './components/CategoriesBar';
 
 export function App() {
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('grocery');
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('split');
   const [searchQuery, setSearchQuery] = useState('');
   const [stores, setStores] = useState<Store[]>([]);
@@ -64,85 +65,96 @@ export function App() {
 
   return (
     <div className="app-root">
-      <HeaderBar storeCount={filteredStores.length} isLoading={isLoading} />
-      <main className={`app-shell app-shell--${layoutMode}`}>
-      {layoutMode !== 'map' && (
-        <StoreListPanel
-          activeCategory={activeCategory}
-          stores={filteredStores}
-          isLoading={isLoading}
-          fetchError={fetchError}
-          selectedStoreId={selectedStoreId}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onSelectStore={handleSelectStore}
-          isFullWidth={layoutMode === 'list'}
-        />
-      )}
+      <HeaderBar
+        storeCount={filteredStores.length}
+        isLoading={isLoading}
+        showCount={activeCategory === 'grocery'}
+      />
+      <CategoriesBar
+        activeCategory={activeCategory}
+        onCategoryChange={handleCategoryChange}
+      />
 
-      {/* Divider / Collapse-Expand Toggle */}
-      <div className={`panel-divider panel-divider--${layoutMode}`}>
-        {layoutMode === 'split' && (
-          <div className="divider-toggle" role="group" aria-label="Layout view toggle">
-            <button
-              type="button"
-              className="divider-toggle__btn"
-              onClick={() => setLayoutMode('map')}
-              title="Map only"
-              aria-label="Collapse list to Map Only view"
-            >
-              <ChevronLeft size={16} strokeWidth={2.2} />
-            </button>
-            <div className="divider-toggle__sep" />
-            <button
-              type="button"
-              className="divider-toggle__btn"
-              onClick={() => setLayoutMode('list')}
-              title="List only"
-              aria-label="Expand list to List Only view"
-            >
-              <ChevronRight size={16} strokeWidth={2.2} />
-            </button>
+      {activeCategory === 'all' ? (
+        <main className="empty-landing" aria-label="Spotlot home" />
+      ) : (
+        <main className={`app-shell app-shell--${layoutMode}`}>
+          {layoutMode !== 'map' && (
+            <StoreListPanel
+              stores={filteredStores}
+              isLoading={isLoading}
+              fetchError={fetchError}
+              selectedStoreId={selectedStoreId}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSelectStore={handleSelectStore}
+              isFullWidth={layoutMode === 'list'}
+            />
+          )}
+
+          {/* Divider / Collapse-Expand Toggle */}
+          <div className={`panel-divider panel-divider--${layoutMode}`}>
+            {layoutMode === 'split' && (
+              <div className="divider-toggle" role="group" aria-label="Layout view toggle">
+                <button
+                  type="button"
+                  className="divider-toggle__btn"
+                  onClick={() => setLayoutMode('map')}
+                  title="Map only"
+                  aria-label="Collapse list to Map Only view"
+                >
+                  <ChevronLeft size={16} strokeWidth={2.2} />
+                </button>
+                <div className="divider-toggle__sep" />
+                <button
+                  type="button"
+                  className="divider-toggle__btn"
+                  onClick={() => setLayoutMode('list')}
+                  title="List only"
+                  aria-label="Expand list to List Only view"
+                >
+                  <ChevronRight size={16} strokeWidth={2.2} />
+                </button>
+              </div>
+            )}
+
+            {layoutMode === 'map' && (
+              <button
+                type="button"
+                className="divider-edge-btn divider-edge-btn--left"
+                onClick={() => setLayoutMode('split')}
+                title="Show store list (Split view)"
+                aria-label="Expand store list to Split view"
+              >
+                <ChevronRight size={18} strokeWidth={2.2} />
+              </button>
+            )}
+
+            {layoutMode === 'list' && (
+              <button
+                type="button"
+                className="divider-edge-btn divider-edge-btn--right"
+                onClick={() => setLayoutMode('split')}
+                title="Show map (Split view)"
+                aria-label="Restore map to Split view"
+              >
+                <ChevronLeft size={18} strokeWidth={2.2} />
+              </button>
+            )}
           </div>
-        )}
 
-        {layoutMode === 'map' && (
-          <button
-            type="button"
-            className="divider-edge-btn divider-edge-btn--left"
-            onClick={() => setLayoutMode('split')}
-            title="Show store list (Split view)"
-            aria-label="Expand store list to Split view"
-          >
-            <ChevronRight size={18} strokeWidth={2.2} />
-          </button>
-        )}
-
-        {layoutMode === 'list' && (
-          <button
-            type="button"
-            className="divider-edge-btn divider-edge-btn--right"
-            onClick={() => setLayoutMode('split')}
-            title="Show map (Split view)"
-            aria-label="Restore map to Split view"
-          >
-            <ChevronLeft size={18} strokeWidth={2.2} />
-          </button>
-        )}
-      </div>
-
-      {layoutMode !== 'list' && (
-        <StoreMap
-          activeCategory={activeCategory}
-          onCategoryChange={handleCategoryChange}
-          stores={filteredStores}
-          selectedStoreId={selectedStoreId}
-          onSelectStore={handleSelectStore}
-          layoutMode={layoutMode}
-          flyToTrigger={flyToTrigger}
-        />
+          {layoutMode !== 'list' && (
+            <StoreMap
+              activeCategory={activeCategory}
+              stores={filteredStores}
+              selectedStoreId={selectedStoreId}
+              onSelectStore={handleSelectStore}
+              layoutMode={layoutMode}
+              flyToTrigger={flyToTrigger}
+            />
+          )}
+        </main>
       )}
-      </main>
     </div>
   );
 }

@@ -3,9 +3,10 @@ import { MapPin } from 'lucide-react';
 interface HeaderBarProps {
   storeCount: number;
   isLoading: boolean;
+  showCount: boolean;
 }
 
-export function HeaderBar({ storeCount, isLoading }: HeaderBarProps) {
+export function HeaderBar({ storeCount, isLoading, showCount }: HeaderBarProps) {
   return (
     <header className="top-header" aria-label="Spotlot header">
       <div className="top-header__brand">
@@ -16,7 +17,7 @@ export function HeaderBar({ storeCount, isLoading }: HeaderBarProps) {
       </div>
 
       <div className="top-header__meta">
-        {!isLoading && (
+        {showCount && !isLoading && (
           <span className="top-header__badge">
             {storeCount} {storeCount === 1 ? 'store' : 'stores'}
           </span>

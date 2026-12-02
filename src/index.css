@@ -84,6 +84,34 @@ body,
   font-weight: 600;
 }
 
+/* Categories Bar */
+.categories-bar {
+  flex-shrink: 0;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e8eaed;
+  padding: 10px 20px;
+  z-index: 38;
+}
+
+.categories-bar__list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.categories-bar__list::-webkit-scrollbar {
+  display: none;
+}
+
+.empty-landing {
+  flex: 1;
+  width: 100%;
+  background-color: #ffffff;
+}
+
 /* Full-Viewport Split Layout */
 .app-shell {
   position: relative;
@@ -662,6 +690,10 @@ body,
     font-size: 16.5px;
   }
 
+  .categories-bar {
+    padding: 8px 16px;
+  }
+
   .app-shell {
     flex-direction: column-reverse;
   }
@@ -749,7 +781,7 @@ body,
   }
 
   .map-controls-top-right {
-    top: 56px;
+    top: 12px;
     right: 12px;
   }
 
