@@ -6,7 +6,15 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Layers, Crosshair, Plus, Minus } from 'lucide-react';
+import {
+  ShoppingCart,
+  Apple,
+  Store as StoreIcon,
+  Layers,
+  Crosshair,
+  Plus,
+  Minus,
+} from 'lucide-react';
 import type { CategoryId, LayoutMode, Store, UserLocation } from '../types';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../data/stores';
 
@@ -55,6 +63,12 @@ const SATELLITE_STYLE: StyleSpecification = {
   ],
 };
 
+const MAP_CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: 'grocery_store', label: 'Grocery Store' },
+  { id: 'fruits', label: 'Fruits' },
+  { id: 'supermarket', label: 'Supermarket' },
+];
+
 function hideThirdPartyPoiLayers(map: MapLibreMap) {
   const style = map.getStyle();
   if (!style?.layers) return;
@@ -99,6 +113,7 @@ function createPinSvg(isSelected: boolean): string {
 
 interface StoreMapProps {
   activeCategory: CategoryId;
+  onCategoryChange: (category: CategoryId) => void;
   stores: Store[];
   selectedStoreId: string | null;
   onSelectStore: (store: Store) => void;
@@ -108,6 +123,7 @@ interface StoreMapProps {
 
 export function StoreMap({
   activeCategory,
+  onCategoryChange,
   stores,
   selectedStoreId,
   onSelectStore,
@@ -358,7 +374,7 @@ export function StoreMap({
     if (!map) return;
 
     const visibleStores =
-      activeCategory === 'grocery' ? stores.filter((s) => s.hasValidCoords) : [];
+      activeCategory === 'grocery_store' ? stores.filter((s) => s.hasValidCoords) : [];
     const visibleIds = new Set(visibleStores.map((s) => s.id));
 
     // Remove markers that are no longer visible
@@ -493,6 +509,30 @@ export function StoreMap({
   return (
     <section className="map-panel" aria-label="Interactive store map">
       <div ref={mapContainerRef} className="map-canvas" />
+
+      {/* Top-Left Floating Category Pills */}
+      <div className="category-pills" role="tablist" aria-label="Map categories">
+        {MAP_CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`category-pill ${isActive ? 'category-pill--active' : ''}`}
+              onClick={() => onCategoryChange(cat.id)}
+            >
+              <span className="category-pill__icon" aria-hidden="true">
+                {cat.id === 'grocery_store' && <ShoppingCart size={16} strokeWidth={2} />}
+                {cat.id === 'fruits' && <Apple size={16} strokeWidth={2} />}
+                {cat.id === 'supermarket' && <StoreIcon size={16} strokeWidth={2} />}
+              </span>
+              <span className="category-pill__label">{cat.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Top-Right Floating Layers Button */}
       <div className="map-controls-top-right">

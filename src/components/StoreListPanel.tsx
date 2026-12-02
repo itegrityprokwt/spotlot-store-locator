@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Search, X, ShoppingCart } from 'lucide-react';
-import type { Store } from '../types';
+import { Search, X, ShoppingCart, Apple, Store as StoreIcon } from 'lucide-react';
+import type { CategoryId, Store } from '../types';
 
 interface StoreListPanelProps {
+  activeCategory: CategoryId;
   stores: Store[];
   isLoading: boolean;
   fetchError: string | null;
@@ -14,6 +15,7 @@ interface StoreListPanelProps {
 }
 
 export function StoreListPanel({
+  activeCategory,
   stores,
   isLoading,
   fetchError,
@@ -66,7 +68,23 @@ export function StoreListPanel({
       </div>
 
       <div className="left-panel__body">
-        {isLoading ? (
+        {activeCategory !== 'grocery_store' ? (
+          <div className="empty-state">
+            <div className="empty-state__icon-wrap">
+              {activeCategory === 'fruits' ? (
+                <Apple size={28} strokeWidth={1.75} />
+              ) : (
+                <StoreIcon size={28} strokeWidth={1.75} />
+              )}
+            </div>
+            <p className="empty-state__title">
+              {activeCategory === 'fruits' ? 'Fruits' : 'Supermarket'}
+            </p>
+            <p className="empty-state__subtitle">
+              No locations available yet. This category will be added soon.
+            </p>
+          </div>
+        ) : isLoading ? (
           <div className="empty-state">
             <div className="empty-state__icon-wrap">
               <ShoppingCart size={26} strokeWidth={1.75} />

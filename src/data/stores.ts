@@ -54,7 +54,7 @@ export async function fetchBranches(signal?: AbortSignal): Promise<Store[]> {
       lng: hasValidCoords ? lng : 0,
       hasValidCoords,
       isOpen: Boolean(item.delivery_fulfillment),
-      category: 'grocery',
+      category: 'grocery_store',
     };
   });
 }

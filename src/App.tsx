@@ -1,14 +1,15 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchBranches } from './data/stores';
-import type { CategoryId, LayoutMode, Store } from './types';
+import type { CategoryId, LayoutMode, PageMode, Store } from './types';
 import { StoreListPanel } from './components/StoreListPanel';
 import { StoreMap } from './components/StoreMap';
 import { HeaderBar } from './components/HeaderBar';
 import { CategoriesBar } from './components/CategoriesBar';
 
 export function App() {
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
+  const [pageMode, setPageMode] = useState<PageMode>('home');
+  const [activeCategory, setActiveCategory] = useState<CategoryId>('grocery_store');
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('split');
   const [searchQuery, setSearchQuery] = useState('');
   const [stores, setStores] = useState<Store[]>([]);
@@ -36,7 +37,7 @@ export function App() {
   }, []);
 
   const filteredStores = useMemo(() => {
-    if (activeCategory !== 'grocery') return [];
+    if (activeCategory !== 'grocery_store') return [];
     const q = searchQuery.trim().toLowerCase();
     if (!q) return stores;
 
@@ -56,9 +57,19 @@ export function App() {
     }
   }, []);
 
-  const handleCategoryChange = useCallback((category: CategoryId) => {
+  const handleOpenGroceryMap = useCallback(() => {
+    setActiveCategory('grocery_store');
+    setPageMode('map');
+  }, []);
+
+  const handleBackHome = useCallback(() => {
+    setPageMode('home');
+    setSelectedStoreId(null);
+  }, []);
+
+  const handleMapCategoryChange = useCallback((category: CategoryId) => {
     setActiveCategory(category);
-    if (category !== 'grocery') {
+    if (category !== 'grocery_store') {
       setSelectedStoreId(null);
     }
   }, []);
@@ -68,19 +79,21 @@ export function App() {
       <HeaderBar
         storeCount={filteredStores.length}
         isLoading={isLoading}
-        showCount={activeCategory === 'grocery'}
-      />
-      <CategoriesBar
-        activeCategory={activeCategory}
-        onCategoryChange={handleCategoryChange}
+        showCount={pageMode === 'map' && activeCategory === 'grocery_store'}
+        showBack={pageMode === 'map'}
+        onBack={handleBackHome}
       />
 
-      {activeCategory === 'all' ? (
-        <main className="empty-landing" aria-label="Spotlot home" />
+      {pageMode === 'home' ? (
+        <>
+          <CategoriesBar onOpenGroceryMap={handleOpenGroceryMap} />
+          <main className="empty-landing" aria-label="Spotlot home" />
+        </>
       ) : (
         <main className={`app-shell app-shell--${layoutMode}`}>
           {layoutMode !== 'map' && (
             <StoreListPanel
+              activeCategory={activeCategory}
               stores={filteredStores}
               isLoading={isLoading}
               fetchError={fetchError}
@@ -146,6 +159,7 @@ export function App() {
           {layoutMode !== 'list' && (
             <StoreMap
               activeCategory={activeCategory}
+              onCategoryChange={handleMapCategoryChange}
               stores={filteredStores}
               selectedStoreId={selectedStoreId}
               onSelectStore={handleSelectStore}

@@ -1,4 +1,6 @@
-export type CategoryId = 'all' | 'grocery';
+export type CategoryId = 'grocery_store' | 'fruits' | 'supermarket';
+
+export type PageMode = 'home' | 'map';
 
 export type LayoutMode = 'split' | 'list' | 'map';
 
