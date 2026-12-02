@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react';
+import { MapPin, ShoppingCart, User } from 'lucide-react';
 
 interface HeaderBarProps {
   storeCount: number;
@@ -22,6 +22,22 @@ export function HeaderBar({ storeCount, isLoading, showCount }: HeaderBarProps) 
             {storeCount} {storeCount === 1 ? 'store' : 'stores'}
           </span>
         )}
+        <button
+          type="button"
+          className="top-header__icon-btn"
+          aria-label="Cart"
+          title="Cart"
+        >
+          <ShoppingCart size={20} strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className="top-header__icon-btn"
+          aria-label="User profile"
+          title="User profile"
+        >
+          <User size={20} strokeWidth={2} />
+        </button>
       </div>
     </header>
   );
