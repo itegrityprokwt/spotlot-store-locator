@@ -11,30 +11,26 @@ import type { CategoryId, LayoutMode, Store, UserLocation } from '../types';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../data/stores';
 
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-const FALLBACK_VECTOR_STYLE_URL =
-  'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
 
 const CLEAN_RASTER_STYLE: StyleSpecification = {
   version: 8,
   sources: {
-    'carto-voyager-raster': {
+    'esri-world-street': {
       type: 'raster',
       tiles: [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       ],
       tileSize: 256,
-      attribution: '© OpenStreetMap contributors © CARTO',
+      attribution: 'Tiles © Esri',
     },
   },
   layers: [
     {
-      id: 'carto-voyager-raster-layer',
+      id: 'esri-world-street-layer',
       type: 'raster',
-      source: 'carto-voyager-raster',
+      source: 'esri-world-street',
       minzoom: 0,
-      maxzoom: 20,
+      maxzoom: 19,
     },
   ],
 };
@@ -177,10 +173,6 @@ export function StoreMap({
       if (styleTierRef.current === 0) {
         styleTierRef.current = 1;
         tileLoaded = false;
-        map.setStyle(FALLBACK_VECTOR_STYLE_URL);
-      } else if (styleTierRef.current === 1) {
-        styleTierRef.current = 2;
-        tileLoaded = false;
         map.setStyle(CLEAN_RASTER_STYLE);
       }
     };
@@ -188,13 +180,13 @@ export function StoreMap({
     map.on('style.load', () => {
       hideThirdPartyPoiLayers(map);
       clearFallbackTimer();
-      if (!isSatelliteRef.current && styleTierRef.current < 2) {
+      if (!isSatelliteRef.current && styleTierRef.current < 1) {
         tileLoaded = false;
         fallbackTimer = window.setTimeout(() => {
           if (!tileLoaded) {
             advanceFallbackStyle();
           }
-        }, 6000);
+        }, 10000);
       }
     });
 
