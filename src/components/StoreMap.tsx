@@ -8,7 +8,6 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   ArrowLeft,
-  User,
   ShoppingCart,
   Apple,
   Store as StoreIcon,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { CategoryId, LayoutMode, Store, UserLocation } from '../types';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../data/stores';
+import { UserProfileMenu, type AccountView } from './UserProfileMenu';
 
 const VECTOR_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
@@ -117,6 +117,9 @@ interface StoreMapProps {
   activeCategory: CategoryId;
   onCategoryChange: (category: CategoryId) => void;
   onBack: () => void;
+  username: string;
+  email: string;
+  onSelectAccountView: (view: AccountView) => void;
   stores: Store[];
   selectedStoreId: string | null;
   onSelectStore: (store: Store) => void;
@@ -128,6 +131,9 @@ export function StoreMap({
   activeCategory,
   onCategoryChange,
   onBack,
+  username,
+  email,
+  onSelectAccountView,
   stores,
   selectedStoreId,
   onSelectStore,
@@ -535,14 +541,12 @@ export function StoreMap({
           >
             <ShoppingCart size={20} strokeWidth={2} />
           </button>
-          <button
-            type="button"
-            className="map-float-icon-btn"
-            aria-label="User profile"
-            title="User profile"
-          >
-            <User size={20} strokeWidth={2} />
-          </button>
+          <UserProfileMenu
+            username={username}
+            email={email}
+            buttonClassName="map-float-icon-btn"
+            onSelectView={onSelectAccountView}
+          />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
-import { ArrowLeft, MapPin, ShoppingCart, User } from 'lucide-react';
+import { ArrowLeft, MapPin, ShoppingCart } from 'lucide-react';
+import { UserProfileMenu, type AccountView } from './UserProfileMenu';
 
 interface HeaderBarProps {
   storeCount: number;
@@ -6,6 +7,9 @@ interface HeaderBarProps {
   showCount: boolean;
   showBack?: boolean;
   onBack?: () => void;
+  username: string;
+  email: string;
+  onSelectAccountView: (view: AccountView) => void;
 }
 
 export function HeaderBar({
@@ -14,6 +18,9 @@ export function HeaderBar({
   showCount,
   showBack = false,
   onBack,
+  username,
+  email,
+  onSelectAccountView,
 }: HeaderBarProps) {
   return (
     <header className="top-header" aria-label="Spotlot header">
@@ -49,14 +56,12 @@ export function HeaderBar({
         >
           <ShoppingCart size={20} strokeWidth={2} />
         </button>
-        <button
-          type="button"
-          className="top-header__icon-btn"
-          aria-label="User profile"
-          title="User profile"
-        >
-          <User size={20} strokeWidth={2} />
-        </button>
+        <UserProfileMenu
+          username={username}
+          email={email}
+          buttonClassName="top-header__icon-btn"
+          onSelectView={onSelectAccountView}
+        />
       </div>
     </header>
   );

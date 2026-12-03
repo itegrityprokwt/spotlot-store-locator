@@ -6,6 +6,8 @@ import { StoreListPanel } from './components/StoreListPanel';
 import { StoreMap } from './components/StoreMap';
 import { HeaderBar } from './components/HeaderBar';
 import { CategoriesBar } from './components/CategoriesBar';
+import { AccountModal } from './components/AccountModal';
+import type { AccountView } from './components/UserProfileMenu';
 
 export function App() {
   const [pageMode, setPageMode] = useState<PageMode>('home');
@@ -17,6 +19,9 @@ export function App() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [flyToTrigger, setFlyToTrigger] = useState<{ store: Store; seq: number } | null>(null);
+  const [username, setUsername] = useState('test123');
+  const [accountView, setAccountView] = useState<AccountView | null>(null);
+  const userEmail = 'test123@gmail.com';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +87,9 @@ export function App() {
             storeCount={filteredStores.length}
             isLoading={isLoading}
             showCount={false}
+            username={username}
+            email={userEmail}
+            onSelectAccountView={setAccountView}
           />
           <CategoriesBar onOpenGroceryMap={handleOpenGroceryMap} />
           <main className="empty-landing" aria-label="Spotlot home" />
@@ -158,6 +166,9 @@ export function App() {
               activeCategory={activeCategory}
               onCategoryChange={handleMapCategoryChange}
               onBack={handleBackHome}
+              username={username}
+              email={userEmail}
+              onSelectAccountView={setAccountView}
               stores={filteredStores}
               selectedStoreId={selectedStoreId}
               onSelectStore={handleSelectStore}
@@ -166,6 +177,15 @@ export function App() {
             />
           )}
         </main>
+      )}
+
+      {accountView && (
+        <AccountModal
+          view={accountView}
+          username={username}
+          onUpdateUsername={setUsername}
+          onClose={() => setAccountView(null)}
+        />
       )}
     </div>
   );

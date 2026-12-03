@@ -734,6 +734,308 @@ body,
   }
 }
 
+/* User Profile Dropdown Menu */
+.profile-menu-wrap {
+  position: relative;
+  pointer-events: auto;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 264px;
+  background-color: #ffffff;
+  border: 1px solid #e8eaed;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  z-index: 60;
+  overflow: hidden;
+  text-align: left;
+}
+
+.profile-dropdown__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid #f1f3f4;
+}
+
+.profile-dropdown__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #e8f0fe;
+  color: #1a73e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-dropdown__user {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-dropdown__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #202124;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-dropdown__email {
+  font-size: 12px;
+  color: #5f6368;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-dropdown__badge {
+  padding: 3px 9px;
+  border-radius: 10px;
+  background-color: #e8f0fe;
+  color: #1a73e8;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.profile-dropdown__list {
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-dropdown__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #202124;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.profile-dropdown__item:hover {
+  background-color: #f8f9fa;
+}
+
+.profile-dropdown__item--split {
+  justify-content: space-between;
+}
+
+.profile-dropdown__item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profile-dropdown__lang-pill {
+  padding: 3px 8px;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #3c4043;
+  background-color: #ffffff;
+}
+
+.profile-dropdown__footer {
+  padding: 8px 14px 12px;
+  border-top: 1px solid #f1f3f4;
+}
+
+.profile-dropdown__logout {
+  width: 100%;
+  height: 36px;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #202124;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.profile-dropdown__logout:hover {
+  background-color: #f8f9fa;
+}
+
+/* Account Modal Overlay (Change User Name / Change Password / WIP) */
+.account-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: #f8f9fa;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.account-overlay__top {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+}
+
+.account-overlay__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e8eaed;
+  border-radius: 18px;
+  background-color: #ffffff;
+  color: #202124;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.account-overlay__back:hover {
+  background-color: #f1f3f4;
+}
+
+.account-overlay__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 16px 48px;
+}
+
+.account-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: #ffffff;
+  border: 1px solid #f1f3f4;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.account-card--wip {
+  align-items: center;
+  text-align: center;
+}
+
+.account-wip-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #e8f0fe;
+  color: #1a73e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.account-card__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #202124;
+  text-align: center;
+}
+
+.account-card__subtitle {
+  margin: -10px 0 4px;
+  font-size: 13.5px;
+  color: #70757a;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.account-field__label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.account-field__input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  color: #202124;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.account-field__input:focus {
+  border-color: #1a73e8;
+}
+
+.account-field__input--readonly {
+  background-color: #f1f3f4;
+  color: #3c4043;
+}
+
+.account-feedback {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.account-feedback--success {
+  color: #188038;
+}
+
+.account-feedback--error {
+  color: #d93025;
+}
+
+.account-submit-btn {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 8px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.account-submit-btn:hover {
+  background-color: #1557b0;
+}
+
 /* Mobile App Top-and-Down Layout (Map on Top, Stores Sheet on Bottom) */
 @media (max-width: 768px) {
   .top-header {
