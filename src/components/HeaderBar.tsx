@@ -1,4 +1,4 @@
-import { ArrowLeft, MapPin, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, ShoppingCart } from 'lucide-react';
 import { UserProfileMenu, type AccountView } from './UserProfileMenu';
 
 interface HeaderBarProps {
@@ -23,7 +23,7 @@ export function HeaderBar({
   onSelectAccountView,
 }: HeaderBarProps) {
   return (
-    <header className="top-header" aria-label="Spotlot header">
+    <header className="top-header" aria-label="SpotLot header">
       <div className="top-header__brand">
         {showBack && (
           <button
@@ -36,10 +36,11 @@ export function HeaderBar({
             <ArrowLeft size={20} strokeWidth={2} />
           </button>
         )}
-        <span className="top-header__logo" aria-hidden="true">
-          <MapPin size={18} strokeWidth={2.4} />
-        </span>
-        <span className="top-header__title">Spotlot</span>
+        <img
+          src="/spotlot-logo.png"
+          alt="SpotLot"
+          className="top-header__logo-img"
+        />
       </div>
 
       <div className="top-header__meta">
