@@ -48,11 +48,10 @@ body,
 }
 
 .top-header__logo-img {
-  height: 30px;
+  height: 24px;
   width: auto;
   display: block;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 .top-header__meta {
@@ -1033,7 +1032,7 @@ body,
   }
 
   .top-header__logo-img {
-    height: 26px;
+    height: 20px;
   }
 
   .categories-bar {
