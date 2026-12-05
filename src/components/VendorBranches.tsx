@@ -11,6 +11,8 @@ import {
   Plus,
   ArrowLeft,
   MapPin,
+  Building2,
+  Check,
 } from 'lucide-react';
 
 interface BranchData {
@@ -36,12 +38,26 @@ const INITIAL_BRANCHES: BranchData[] = [
     faxNo: '1234561155',
     physicalStock: 'No',
     country: 'Kuwait',
-    state: '',
+    state: 'Farwaniya Governorate',
     city: 'Ahmadi',
     address:
       'Kuwait University - Shaddadiya Campus, Street 14, Jileeb Al-Shuyoukh - Block 4, Jaleeb Al Shoyoukh, Farwaniya Governorate, 86355, Kuwait',
     latitude: '29.26304',
     longitude: '47.897934',
+    additionalDetails: '',
+  },
+  {
+    id: 'branch-2',
+    branchName: 'Salmiya Branch',
+    phoneNo: '(965) 22458910',
+    faxNo: '1234561199',
+    physicalStock: 'Yes',
+    country: 'Kuwait',
+    state: 'Hawalli Governorate',
+    city: 'Salmiya',
+    address: 'Salem Al Mubarak St, Block 2, Salmiya, Kuwait',
+    latitude: '29.33389',
+    longitude: '48.07611',
     additionalDetails: '',
   },
 ];
@@ -287,30 +303,16 @@ export function VendorBranches() {
   };
 
   return (
-    <div className="aman-branches">
-      {/* Top Bar (No Left Tree Structure) */}
-      <div className="aman-branches__header">
-        <div className="aman-branches__header-left">
-          <h1 className="aman-branches__title">
-            {isAddingNew ? 'New Branch' : currentBranch.branchName}
-          </h1>
-          {branches.length > 1 && !isAddingNew && (
-            <select
-              className="aman-branches__switcher"
-              value={selectedId}
-              onChange={(e) => handleSelectBranch(e.target.value)}
-              aria-label="Select branch"
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.branchName}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        <div className="aman-branches__header-actions">
+    <div className="aman-branches-layout">
+      {/* Left Side: Flat List of Branches (No Tree Structure) */}
+      <aside className="aman-branches-list-panel" aria-label="Branches list">
+        <div className="aman-branches-list-panel__header">
+          <div>
+            <h2 className="aman-branches-list-panel__title">Branches</h2>
+            <span className="aman-branches-list-panel__sub">
+              {branches.length} {branches.length === 1 ? 'branch' : 'branches'}
+            </span>
+          </div>
           <button
             type="button"
             className="aman-icon-btn aman-icon-btn--dark"
@@ -320,6 +322,52 @@ export function VendorBranches() {
           >
             <Plus size={16} strokeWidth={2.2} />
           </button>
+        </div>
+
+        <div className="aman-branches-list" role="listbox" aria-label="Branches">
+          {branches.map((branch) => {
+            const isSelected = !isAddingNew && branch.id === selectedId;
+            return (
+              <button
+                key={branch.id}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                className={`aman-branch-item ${
+                  isSelected ? 'aman-branch-item--selected' : ''
+                }`}
+                onClick={() => handleSelectBranch(branch.id)}
+              >
+                <span className="aman-branch-item__left">
+                  <Building2 size={16} strokeWidth={1.9} />
+                  <span className="aman-branch-item__name">{branch.branchName}</span>
+                </span>
+                <Check size={15} strokeWidth={2.3} className="aman-branch-item__check" />
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+
+      {/* Right Side: Selected Branch Details */}
+      <div className="aman-branches">
+        <div className="aman-branches__header">
+          <div className="aman-branches__header-left">
+            <h1 className="aman-branches__title">
+              {isAddingNew ? 'New Branch' : currentBranch.branchName}
+            </h1>
+          </div>
+
+          <div className="aman-branches__header-actions">
+            <button
+              type="button"
+              className="aman-icon-btn aman-icon-btn--dark"
+              onClick={handleStartAddNew}
+              title="Add new branch"
+              aria-label="Add new branch"
+            >
+              <Plus size={16} strokeWidth={2.2} />
+            </button>
           {isEditingTop ? (
             <>
               <button
@@ -684,6 +732,7 @@ export function VendorBranches() {
           No cashiers added yet. (Hardcoded placeholder — API will be connected later.)
         </div>
       )}
+      </div>
     </div>
   );
 }
