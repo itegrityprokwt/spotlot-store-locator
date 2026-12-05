@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowLeft, Wrench } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowLeft, Upload, Wrench } from 'lucide-react';
 import type { AuthUser } from '../types';
 import type { AccountView } from './UserProfileMenu';
 
@@ -7,6 +7,7 @@ interface AccountModalProps {
   view: AccountView;
   authUser: AuthUser | null;
   onAuthSuccess: (user: AuthUser) => void;
+  onVendorSuccess: (shopName: string) => void;
   onSwitchView: (view: AccountView) => void;
   onUpdateUsername: (nextName: string) => void;
   onClose: () => void;
@@ -16,6 +17,7 @@ export function AccountModal({
   view,
   authUser,
   onAuthSuccess,
+  onVendorSuccess,
   onSwitchView,
   onUpdateUsername,
   onClose,
@@ -32,6 +34,15 @@ export function AccountModal({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [shopName, setShopName] = useState('');
+  const [vendorEmail, setVendorEmail] = useState(authUser?.email || '');
+  const [mobileNo, setMobileNo] = useState('');
+  const [branchType, setBranchType] = useState('');
+  const [ibanNumber, setIbanNumber] = useState('');
+  const [commercialDocName, setCommercialDocName] = useState('');
+  const [vendorAddress, setVendorAddress] = useState('');
+  const ibanFileRef = useRef<HTMLInputElement | null>(null);
+  const commercialFileRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -126,6 +137,53 @@ export function AccountModal({
     setNewPassword('');
     setConfirmPassword('');
     setFeedback({ kind: 'success', text: 'Password updated successfully.' });
+  };
+
+  const handleVendorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !shopName.trim() ||
+      !vendorEmail.trim() ||
+      !mobileNo.trim() ||
+      !branchType ||
+      !vendorAddress.trim()
+    ) {
+      setFeedback({
+        kind: 'error',
+        text: 'Please fill in Shop Name, Email, Mobile No, Branch Type, and Address.',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/vendor/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: authUser?.id || null,
+          shopName: shopName.trim(),
+          email: vendorEmail.trim(),
+          mobileNo: mobileNo.trim(),
+          branchType,
+          ibanNumber: ibanNumber.trim(),
+          commercialRegistrationDoc: commercialDocName,
+          address: vendorAddress.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ kind: 'error', text: data?.error || 'Vendor registration failed.' });
+        return;
+      }
+      onVendorSuccess(shopName.trim());
+      onClose();
+    } catch {
+      setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -407,6 +465,193 @@ export function AccountModal({
 
             <button type="submit" className="account-submit-btn">
               Update Password
+            </button>
+          </form>
+        )}
+
+        {view.type === 'register-vendor' && (
+          <form className="account-card account-card--wide" onSubmit={handleVendorSubmit}>
+            <h2 className="account-card__title">Register as Vendor</h2>
+            <p className="account-card__subtitle">
+              Complete the form below to register your store
+            </p>
+
+            <div className="vendor-form-grid">
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-shop-name">
+                  Shop Name
+                </label>
+                <input
+                  id="vendor-shop-name"
+                  type="text"
+                  className="account-field__input"
+                  value={shopName}
+                  onChange={(e) => {
+                    setShopName(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Shop Name"
+                />
+              </div>
+
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-email">
+                  Email
+                </label>
+                <input
+                  id="vendor-email"
+                  type="email"
+                  className="account-field__input"
+                  value={vendorEmail}
+                  onChange={(e) => {
+                    setVendorEmail(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Email"
+                />
+              </div>
+
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-mobile">
+                  Mobile No
+                </label>
+                <input
+                  id="vendor-mobile"
+                  type="tel"
+                  className="account-field__input"
+                  value={mobileNo}
+                  onChange={(e) => {
+                    setMobileNo(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Mobile No"
+                />
+              </div>
+
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-branch-type">
+                  Branch Type
+                </label>
+                <select
+                  id="vendor-branch-type"
+                  className="account-field__input"
+                  value={branchType}
+                  onChange={(e) => {
+                    setBranchType(e.target.value);
+                    setFeedback(null);
+                  }}
+                >
+                  <option value="">Select branch type</option>
+                  <option value="Grocery Store">Grocery Store</option>
+                  <option value="Supermarket">Supermarket</option>
+                  <option value="Fruits">Fruits</option>
+                  <option value="Department Store">Department Store</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-iban">
+                  IBAN Number
+                </label>
+                <div className="vendor-upload-row">
+                  <input
+                    id="vendor-iban"
+                    type="text"
+                    className="account-field__input vendor-upload-row__input"
+                    value={ibanNumber}
+                    onChange={(e) => setIbanNumber(e.target.value)}
+                    placeholder="IBAN Number"
+                  />
+                  <input
+                    ref={ibanFileRef}
+                    type="file"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file && !ibanNumber) {
+                        setIbanNumber(file.name);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="vendor-upload-btn"
+                    onClick={() => ibanFileRef.current?.click()}
+                    aria-label="Upload IBAN document"
+                    title="Upload IBAN document"
+                  >
+                    <Upload size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="account-field">
+                <label className="account-field__label" htmlFor="vendor-cr">
+                  Commercial Registration
+                </label>
+                <div className="vendor-upload-row">
+                  <input
+                    id="vendor-cr"
+                    type="text"
+                    className="account-field__input account-field__input--readonly vendor-upload-row__input"
+                    value={commercialDocName}
+                    placeholder="Commercial Registration Docu"
+                    readOnly
+                  />
+                  <input
+                    ref={commercialFileRef}
+                    type="file"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setCommercialDocName(file.name);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="vendor-upload-btn"
+                    onClick={() => commercialFileRef.current?.click()}
+                    aria-label="Upload commercial registration document"
+                    title="Upload commercial registration"
+                  >
+                    <Upload size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="account-field">
+              <label className="account-field__label" htmlFor="vendor-address">
+                Address
+              </label>
+              <textarea
+                id="vendor-address"
+                className="account-field__textarea"
+                value={vendorAddress}
+                onChange={(e) => {
+                  setVendorAddress(e.target.value);
+                  setFeedback(null);
+                }}
+                placeholder="Address"
+                rows={3}
+              />
+            </div>
+
+            {feedback && (
+              <p className={`account-feedback account-feedback--${feedback.kind}`}>
+                {feedback.text}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="account-submit-btn account-submit-btn--green"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Registering Vendor…' : 'Register Vendor'}
             </button>
           </form>
         )}

@@ -7,6 +7,7 @@ import { StoreMap } from './components/StoreMap';
 import { HeaderBar } from './components/HeaderBar';
 import { CategoriesBar } from './components/CategoriesBar';
 import { AccountModal } from './components/AccountModal';
+import { VendorDashboard } from './components/VendorDashboard';
 import type { AccountView } from './components/UserProfileMenu';
 
 const AUTH_STORAGE_KEY = 'spotlot_auth_user';
@@ -32,10 +33,11 @@ export function App() {
   const [flyToTrigger, setFlyToTrigger] = useState<{ store: Store; seq: number } | null>(null);
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => loadStoredUser());
   const [accountView, setAccountView] = useState<AccountView | null>(null);
+  const [vendorShopName, setVendorShopName] = useState<string>('');
 
   const handleAuthSuccess = useCallback((user: AuthUser) => {
     setAuthUser(user);
-    setPageMode('home');
+    setPageMode(user.role === 'Vendor' ? 'vendor' : 'home');
     try {
       window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
     } catch {
@@ -43,8 +45,24 @@ export function App() {
     }
   }, []);
 
+  const handleVendorSuccess = useCallback((shopName: string) => {
+    setVendorShopName(shopName);
+    setAuthUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, role: 'Vendor' };
+      try {
+        window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+    setPageMode('vendor');
+  }, []);
+
   const handleLogout = useCallback(() => {
     setAuthUser(null);
+    setVendorShopName('');
     setPageMode('home');
     setSelectedStoreId(null);
     setAccountView({ type: 'signin' });
@@ -126,7 +144,15 @@ export function App() {
 
   return (
     <div className="app-root">
-      {pageMode === 'home' ? (
+      {pageMode === 'vendor' ? (
+        <VendorDashboard
+          authUser={authUser}
+          shopName={vendorShopName}
+          onBackToStorefront={() => setPageMode('home')}
+          onSelectAccountView={setAccountView}
+          onLogout={handleLogout}
+        />
+      ) : pageMode === 'home' ? (
         <>
           <HeaderBar
             storeCount={filteredStores.length}
@@ -229,6 +255,7 @@ export function App() {
           view={accountView}
           authUser={authUser}
           onAuthSuccess={handleAuthSuccess}
+          onVendorSuccess={handleVendorSuccess}
           onSwitchView={setAccountView}
           onUpdateUsername={handleUpdateUsername}
           onClose={() => setAccountView(null)}

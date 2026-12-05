@@ -5,6 +5,7 @@ import type { AuthUser } from '../types';
 export type AccountView =
   | { type: 'signin' }
   | { type: 'register' }
+  | { type: 'register-vendor' }
   | { type: 'change-login-name' }
   | { type: 'change-password' }
   | { type: 'wip'; title: string };
@@ -152,7 +153,7 @@ export function UserProfileMenu({
               type="button"
               role="menuitem"
               className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'wip', title: 'Register as Vendor' })}
+              onClick={() => handleItemClick({ type: 'register-vendor' })}
             >
               <Store size={16} strokeWidth={1.9} />
               <span>Register as Vendor</span>
