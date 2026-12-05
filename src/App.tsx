@@ -47,6 +47,7 @@ export function App() {
     setAuthUser(null);
     setPageMode('home');
     setSelectedStoreId(null);
+    setAccountView({ type: 'signin' });
     try {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
