@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { User, Store, AtSign, KeyRound, Globe } from 'lucide-react';
+import { User, Store, AtSign, KeyRound, Globe, LogIn, UserPlus } from 'lucide-react';
+import type { AuthUser } from '../types';
 
 export type AccountView =
+  | { type: 'signin' }
+  | { type: 'register' }
   | { type: 'change-login-name' }
   | { type: 'change-password' }
   | { type: 'wip'; title: string };
 
 interface UserProfileMenuProps {
-  username: string;
-  email: string;
+  authUser: AuthUser | null;
   buttonClassName: string;
   onSelectView: (view: AccountView) => void;
+  onLogout: () => void;
 }
 
 export function UserProfileMenu({
-  username,
-  email,
+  authUser,
   buttonClassName,
   onSelectView,
+  onLogout,
 }: UserProfileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -71,13 +74,40 @@ export function UserProfileMenu({
               <User size={18} strokeWidth={2} />
             </div>
             <div className="profile-dropdown__user">
-              <span className="profile-dropdown__name">{username}</span>
-              <span className="profile-dropdown__email">{email}</span>
+              <span className="profile-dropdown__name">
+                {authUser ? authUser.username : 'Guest'}
+              </span>
+              <span className="profile-dropdown__email">
+                {authUser ? authUser.email : 'Sign in to your account'}
+              </span>
             </div>
-            <span className="profile-dropdown__badge">Pro</span>
+            {authUser && <span className="profile-dropdown__badge">{authUser.role}</span>}
           </div>
 
           <div className="profile-dropdown__list">
+            {!authUser && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'signin' })}
+                >
+                  <LogIn size={16} strokeWidth={1.9} />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'register' })}
+                >
+                  <UserPlus size={16} strokeWidth={1.9} />
+                  <span>Register</span>
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               role="menuitem"
@@ -142,15 +172,20 @@ export function UserProfileMenu({
             </button>
           </div>
 
-          <div className="profile-dropdown__footer">
-            <button
-              type="button"
-              className="profile-dropdown__logout"
-              onClick={() => handleItemClick({ type: 'wip', title: 'Logout' })}
-            >
-              Logout
-            </button>
-          </div>
+          {authUser && (
+            <div className="profile-dropdown__footer">
+              <button
+                type="button"
+                className="profile-dropdown__logout"
+                onClick={() => {
+                  setIsOpen(false);
+                  onLogout();
+                }}
+              >
+                Logout
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

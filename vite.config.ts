@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
+      '/api/Branch': {
         target: 'http://api.spotlot.com',
         changeOrigin: true,
       },

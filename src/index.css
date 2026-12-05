@@ -1020,8 +1020,35 @@ body,
   transition: background-color 0.15s ease;
 }
 
-.account-submit-btn:hover {
+.account-submit-btn:hover:not(:disabled) {
   background-color: #1557b0;
+}
+
+.account-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.account-switch-text {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: #5f6368;
+}
+
+.account-switch-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #1a73e8;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-switch-link:hover {
+  text-decoration: underline;
 }
 
 /* Mobile App Top-and-Down Layout (Map on Top, Stores Sheet on Bottom) */

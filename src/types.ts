@@ -23,6 +23,13 @@ export interface UserLocation {
   accuracy?: number;
 }
 
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+}
+
 export interface BranchApiItem {
   branch_cd: number;
   company_cd: number;

@@ -16,7 +16,7 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
-import type { CategoryId, LayoutMode, Store, UserLocation } from '../types';
+import type { AuthUser, CategoryId, LayoutMode, Store, UserLocation } from '../types';
 import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM } from '../data/stores';
 import { UserProfileMenu, type AccountView } from './UserProfileMenu';
 
@@ -117,9 +117,9 @@ interface StoreMapProps {
   activeCategory: CategoryId;
   onCategoryChange: (category: CategoryId) => void;
   onBack: () => void;
-  username: string;
-  email: string;
+  authUser: AuthUser | null;
   onSelectAccountView: (view: AccountView) => void;
+  onLogout: () => void;
   stores: Store[];
   selectedStoreId: string | null;
   onSelectStore: (store: Store) => void;
@@ -131,9 +131,9 @@ export function StoreMap({
   activeCategory,
   onCategoryChange,
   onBack,
-  username,
-  email,
+  authUser,
   onSelectAccountView,
+  onLogout,
   stores,
   selectedStoreId,
   onSelectStore,
@@ -542,10 +542,10 @@ export function StoreMap({
             <ShoppingCart size={20} strokeWidth={2} />
           </button>
           <UserProfileMenu
-            username={username}
-            email={email}
+            authUser={authUser}
             buttonClassName="map-float-icon-btn"
             onSelectView={onSelectAccountView}
+            onLogout={onLogout}
           />
         </div>
       </div>

@@ -1,13 +1,24 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchBranches } from './data/stores';
-import type { CategoryId, LayoutMode, PageMode, Store } from './types';
+import type { AuthUser, CategoryId, LayoutMode, PageMode, Store } from './types';
 import { StoreListPanel } from './components/StoreListPanel';
 import { StoreMap } from './components/StoreMap';
 import { HeaderBar } from './components/HeaderBar';
 import { CategoriesBar } from './components/CategoriesBar';
 import { AccountModal } from './components/AccountModal';
 import type { AccountView } from './components/UserProfileMenu';
+
+const AUTH_STORAGE_KEY = 'spotlot_auth_user';
+
+function loadStoredUser(): AuthUser | null {
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function App() {
   const [pageMode, setPageMode] = useState<PageMode>('home');
@@ -19,9 +30,39 @@ export function App() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [flyToTrigger, setFlyToTrigger] = useState<{ store: Store; seq: number } | null>(null);
-  const [username, setUsername] = useState('test123');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => loadStoredUser());
   const [accountView, setAccountView] = useState<AccountView | null>(null);
-  const userEmail = 'test123@gmail.com';
+
+  const handleAuthSuccess = useCallback((user: AuthUser) => {
+    setAuthUser(user);
+    try {
+      window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    setAuthUser(null);
+    try {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleUpdateUsername = useCallback((nextName: string) => {
+    setAuthUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, username: nextName };
+      try {
+        window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,9 +128,9 @@ export function App() {
             storeCount={filteredStores.length}
             isLoading={isLoading}
             showCount={false}
-            username={username}
-            email={userEmail}
+            authUser={authUser}
             onSelectAccountView={setAccountView}
+            onLogout={handleLogout}
           />
           <CategoriesBar onOpenGroceryMap={handleOpenGroceryMap} />
           <main className="empty-landing" aria-label="Spotlot home" />
@@ -166,9 +207,9 @@ export function App() {
               activeCategory={activeCategory}
               onCategoryChange={handleMapCategoryChange}
               onBack={handleBackHome}
-              username={username}
-              email={userEmail}
+              authUser={authUser}
               onSelectAccountView={setAccountView}
+              onLogout={handleLogout}
               stores={filteredStores}
               selectedStoreId={selectedStoreId}
               onSelectStore={handleSelectStore}
@@ -182,8 +223,10 @@ export function App() {
       {accountView && (
         <AccountModal
           view={accountView}
-          username={username}
-          onUpdateUsername={setUsername}
+          authUser={authUser}
+          onAuthSuccess={handleAuthSuccess}
+          onSwitchView={setAccountView}
+          onUpdateUsername={handleUpdateUsername}
           onClose={() => setAccountView(null)}
         />
       )}
