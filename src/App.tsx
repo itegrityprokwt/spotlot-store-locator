@@ -60,6 +60,15 @@ export function App() {
     setPageMode('vendor');
   }, []);
 
+  const handleSelectAccountView = useCallback((view: AccountView) => {
+    if (view.type === 'my-profile') {
+      setAccountView(null);
+      setPageMode('vendor');
+      return;
+    }
+    setAccountView(view);
+  }, []);
+
   const handleLogout = useCallback(() => {
     setAuthUser(null);
     setVendorShopName('');
@@ -149,7 +158,7 @@ export function App() {
           authUser={authUser}
           shopName={vendorShopName}
           onBackToStorefront={() => setPageMode('home')}
-          onSelectAccountView={setAccountView}
+          onSelectAccountView={handleSelectAccountView}
           onLogout={handleLogout}
         />
       ) : pageMode === 'home' ? (
@@ -159,7 +168,7 @@ export function App() {
             isLoading={isLoading}
             showCount={false}
             authUser={authUser}
-            onSelectAccountView={setAccountView}
+            onSelectAccountView={handleSelectAccountView}
             onLogout={handleLogout}
           />
           <CategoriesBar onOpenGroceryMap={handleOpenGroceryMap} />
@@ -238,7 +247,7 @@ export function App() {
               onCategoryChange={handleMapCategoryChange}
               onBack={handleBackHome}
               authUser={authUser}
-              onSelectAccountView={setAccountView}
+              onSelectAccountView={handleSelectAccountView}
               onLogout={handleLogout}
               stores={filteredStores}
               selectedStoreId={selectedStoreId}

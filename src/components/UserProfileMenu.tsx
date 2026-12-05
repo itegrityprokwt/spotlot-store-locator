@@ -6,6 +6,7 @@ export type AccountView =
   | { type: 'signin' }
   | { type: 'register' }
   | { type: 'register-vendor' }
+  | { type: 'my-profile' }
   | { type: 'change-login-name' }
   | { type: 'change-password' }
   | { type: 'wip'; title: string };
@@ -113,7 +114,7 @@ export function UserProfileMenu({
               type="button"
               role="menuitem"
               className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'wip', title: 'My Profile' })}
+              onClick={() => handleItemClick({ type: 'my-profile' })}
             >
               <User size={16} strokeWidth={1.9} />
               <span>My Profile</span>
