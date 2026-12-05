@@ -1420,7 +1420,7 @@ body,
 
 .aman-split-50 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 40fr 60fr;
   gap: 18px;
   align-items: start;
 }
