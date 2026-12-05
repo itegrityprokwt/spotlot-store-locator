@@ -1128,6 +1128,35 @@ body,
   background-color: #008f47;
 }
 
+.vendor-approved-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 24px;
+}
+
+.vendor-approved-card {
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 28px;
+  border-radius: 12px;
+  background-color: #edf9f0;
+  border: 1px solid #ceead6;
+}
+
+.vendor-approved-card__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #137333;
+}
+
+.vendor-approved-card__text {
+  margin: 0;
+  font-size: 14px;
+  color: #202124;
+  line-height: 1.45;
+}
+
 /* Vendor Dashboard */
 .vendor-shell {
   display: flex;

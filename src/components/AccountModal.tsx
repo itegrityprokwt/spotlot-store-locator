@@ -469,7 +469,16 @@ export function AccountModal({
           </form>
         )}
 
-        {view.type === 'register-vendor' && (
+        {view.type === 'register-vendor' && authUser?.role === 'Vendor' && (
+          <div className="vendor-approved-card">
+            <h2 className="vendor-approved-card__title">Vendor Registration</h2>
+            <p className="vendor-approved-card__text">
+              Your vendor account has been approved.
+            </p>
+          </div>
+        )}
+
+        {view.type === 'register-vendor' && authUser?.role !== 'Vendor' && (
           <form className="account-card account-card--wide" onSubmit={handleVendorSubmit}>
             <h2 className="account-card__title">Register as Vendor</h2>
             <p className="account-card__subtitle">

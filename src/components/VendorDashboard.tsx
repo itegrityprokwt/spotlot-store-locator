@@ -37,7 +37,7 @@ export function VendorDashboard({
   onSelectAccountView,
   onLogout,
 }: VendorDashboardProps) {
-  const [activeNav, setActiveNav] = useState('products');
+  const [activeNav, setActiveNav] = useState<'approved' | string>('approved');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
@@ -118,52 +118,65 @@ export function VendorDashboard({
         </header>
 
         <div className="vendor-content">
-          <div className="vendor-content__header">
-            <h1 className="vendor-content__title">Inventory Manage Products</h1>
-            <button
-              type="button"
-              className="vendor-add-btn"
-              onClick={() =>
-                onSelectAccountView({ type: 'wip', title: 'Add Products' })
-              }
-            >
-              <Plus size={16} strokeWidth={2.2} />
-              <span>Add Products</span>
-            </button>
-          </div>
+          {activeNav === 'approved' ? (
+            <div className="vendor-approved-wrap">
+              <div className="vendor-approved-card">
+                <h2 className="vendor-approved-card__title">Vendor Registration</h2>
+                <p className="vendor-approved-card__text">
+                  Your vendor account has been approved.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="vendor-content__header">
+                <h1 className="vendor-content__title">Inventory Manage Products</h1>
+                <button
+                  type="button"
+                  className="vendor-add-btn"
+                  onClick={() =>
+                    onSelectAccountView({ type: 'wip', title: 'Add Products' })
+                  }
+                >
+                  <Plus size={16} strokeWidth={2.2} />
+                  <span>Add Products</span>
+                </button>
+              </div>
 
-          <div className="vendor-filters">
-            <select className="vendor-select" aria-label="Filter by brand">
-              <option>All Brands</option>
-            </select>
-            <select className="vendor-select" aria-label="Filter by category">
-              <option>All Categories</option>
-            </select>
-            <select className="vendor-select" aria-label="Filter by supplier">
-              <option>All Suppliers</option>
-            </select>
-          </div>
+              <div className="vendor-filters">
+                <select className="vendor-select" aria-label="Filter by brand">
+                  <option>All Brands</option>
+                </select>
+                <select className="vendor-select" aria-label="Filter by category">
+                  <option>All Categories</option>
+                </select>
+                <select className="vendor-select" aria-label="Filter by supplier">
+                  <option>All Suppliers</option>
+                </select>
+              </div>
 
-          <div className="vendor-table-wrap">
-            <table className="vendor-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Brand</th>
-                  <th>Stock</th>
-                  <th>Supplier</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colSpan={5} className="vendor-table__empty">
-                    No products added yet.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+              <div className="vendor-table-wrap">
+                <table className="vendor-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Category</th>
+                      <th>Brand</th>
+                      <th>Stock</th>
+                      <th>Supplier</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td colSpan={5} className="vendor-table__empty">
+                        No products added yet.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
