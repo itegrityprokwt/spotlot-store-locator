@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import {
   Map as MapLibreMap,
   Marker,
@@ -10,7 +10,6 @@ import {
   Save,
   Plus,
   ArrowLeft,
-  Crosshair,
   MapPin,
 } from 'lucide-react';
 
@@ -91,8 +90,56 @@ export function VendorBranches() {
     lat: Number(currentBranch.latitude) || 29.26304,
     lng: Number(currentBranch.longitude) || 47.897934,
   });
+  const skipNextFlyRef = useRef(false);
+  const geocodeAbortRef = useRef<AbortController | null>(null);
 
-  // Sync draft when switching selected branch
+  const reverseGeocode = useCallback(async (lat: number, lng: number) => {
+    geocodeAbortRef.current?.abort();
+    const controller = new AbortController();
+    geocodeAbortRef.current = controller;
+
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=en`,
+        { signal: controller.signal }
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const addr = data?.address || {};
+
+      const nextCountry = addr.country || '';
+      const nextState = addr.state || addr.governorate || addr.region || '';
+      const nextCity =
+        addr.city ||
+        addr.town ||
+        addr.village ||
+        addr.suburb ||
+        addr.neighbourhood ||
+        addr.county ||
+        '';
+      const areaParts = [
+        addr.road,
+        addr.neighbourhood || addr.suburb,
+        addr.city_district,
+        nextCity,
+        nextState,
+        nextCountry,
+      ].filter(Boolean);
+      const nextAddress =
+        data?.display_name || areaParts.join(', ');
+
+      setDraft((prev) => ({
+        ...prev,
+        country: nextCountry || prev.country,
+        state: nextState || prev.state,
+        city: nextCity || prev.city,
+        address: nextAddress || prev.address,
+      }));
+    } catch {
+      // ignore abort or network errors
+    }
+  }, []);
+
   const handleSelectBranch = (id: string) => {
     const found = branches.find((b) => b.id === id);
     if (!found) return;
@@ -127,30 +174,51 @@ export function VendorBranches() {
       .setLngLat([lng, lat])
       .addTo(map);
 
-    map.on('click', (e) => {
+    // Keep pin at map center while panning/moving map
+    map.on('move', () => {
+      const center = map.getCenter();
+      marker.setLngLat(center);
+    });
+
+    // When map finishes moving, update lat/lng & reverse geocode city/area/address
+    map.on('moveend', () => {
+      const center = map.getCenter();
+      skipNextFlyRef.current = true;
       setDraft((prev) => ({
         ...prev,
-        latitude: e.lngLat.lat.toFixed(6),
-        longitude: e.lngLat.lng.toFixed(6),
+        latitude: center.lat.toFixed(6),
+        longitude: center.lng.toFixed(6),
       }));
+      void reverseGeocode(center.lat, center.lng);
+    });
+
+    // Clicking on map centers map & updates fields
+    map.on('click', (e) => {
+      map.flyTo({ center: [e.lngLat.lng, e.lngLat.lat], speed: 1.4, essential: true });
     });
 
     mapRef.current = map;
     markerRef.current = marker;
 
     return () => {
+      geocodeAbortRef.current?.abort();
       marker.remove();
       markerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [activeTab]);
+  }, [activeTab, reverseGeocode]);
 
-  // Update map marker & center when draft lat/lng changes
+  // Sync map when lat/lng inputs are edited manually
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
     if (!map || !marker) return;
+
+    if (skipNextFlyRef.current) {
+      skipNextFlyRef.current = false;
+      return;
+    }
 
     const lat = Number(draft.latitude);
     const lng = Number(draft.longitude);
@@ -216,21 +284,6 @@ export function VendorBranches() {
     setIsEditingTop(false);
     setIsEditingLocation(false);
     setSaveNotice(null);
-  };
-
-  const handleUseCurrentLocation = () => {
-    if (!('geolocation' in navigator)) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setDraft((prev) => ({
-          ...prev,
-          latitude: pos.coords.latitude.toFixed(6),
-          longitude: pos.coords.longitude.toFixed(6),
-        }));
-      },
-      () => {},
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
   };
 
   return (
@@ -458,18 +511,15 @@ export function VendorBranches() {
               <div className="aman-info-row">
                 <span className="aman-info-row__label">Country</span>
                 {isEditingLocation ? (
-                  <select
+                  <input
+                    type="text"
                     className="aman-inline-input"
                     value={draft.country}
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, country: e.target.value }))
                     }
-                  >
-                    <option value="Kuwait">Kuwait</option>
-                    <option value="Saudi Arabia">Saudi Arabia</option>
-                    <option value="UAE">UAE</option>
-                    <option value="India">India</option>
-                  </select>
+                    placeholder="Country"
+                  />
                 ) : (
                   <span className="aman-info-row__value">{draft.country}</span>
                 )}
@@ -485,7 +535,7 @@ export function VendorBranches() {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, state: e.target.value }))
                     }
-                    placeholder="Select or enter state"
+                    placeholder="State / Area"
                   />
                 ) : (
                   <span className="aman-info-row__value">{draft.state || '—'}</span>
@@ -519,7 +569,7 @@ export function VendorBranches() {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, address: e.target.value }))
                     }
-                    placeholder="Street, block, governorate"
+                    placeholder="Street, block, area"
                   />
                 ) : (
                   <span className="aman-info-row__value">{draft.address}</span>
@@ -581,14 +631,6 @@ export function VendorBranches() {
                     −
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className="aman-use-loc-btn"
-                  onClick={handleUseCurrentLocation}
-                >
-                  <Crosshair size={14} strokeWidth={2.1} />
-                  <span>Use current location</span>
-                </button>
               </div>
 
               <div className="aman-loc-details">
