@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { AuthUser } from '../types';
 import { UserProfileMenu, type AccountView } from './UserProfileMenu';
+import { VendorBranches } from './VendorBranches';
 
 interface VendorDashboardProps {
   authUser: AuthUser | null;
@@ -127,6 +128,8 @@ export function VendorDashboard({
                 </p>
               </div>
             </div>
+          ) : activeNav === 'branches' ? (
+            <VendorBranches />
           ) : (
             <>
               <div className="vendor-content__header">
