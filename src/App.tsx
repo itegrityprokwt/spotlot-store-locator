@@ -35,6 +35,7 @@ export function App() {
 
   const handleAuthSuccess = useCallback((user: AuthUser) => {
     setAuthUser(user);
+    setPageMode('home');
     try {
       window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
     } catch {
@@ -44,6 +45,8 @@ export function App() {
 
   const handleLogout = useCallback(() => {
     setAuthUser(null);
+    setPageMode('home');
+    setSelectedStoreId(null);
     try {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
