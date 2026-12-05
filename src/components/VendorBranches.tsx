@@ -11,18 +11,16 @@ import {
   Plus,
   ArrowLeft,
   MapPin,
-  Building2,
-  Check,
 } from 'lucide-react';
 
 interface BranchData {
   id: string;
   branchName: string;
-  phoneNo: string;
-  faxNo: string;
-  physicalStock: 'No' | 'Yes';
+  branchType: string;
+  mobileNo: string;
+  email: string;
   country: string;
-  state: string;
+  governorate: string;
   city: string;
   address: string;
   latitude: string;
@@ -34,11 +32,11 @@ const INITIAL_BRANCHES: BranchData[] = [
   {
     id: 'branch-1',
     branchName: 'Head Office',
-    phoneNo: '(965) 65646809',
-    faxNo: '1234561155',
-    physicalStock: 'No',
+    branchType: 'Main Branch',
+    mobileNo: '(965) 65646809',
+    email: 'fadel.bohamad@gmail.com',
     country: 'Kuwait',
-    state: 'Farwaniya Governorate',
+    governorate: 'Farwaniya Governorate',
     city: 'Ahmadi',
     address:
       'Kuwait University - Shaddadiya Campus, Street 14, Jileeb Al-Shuyoukh - Block 4, Jaleeb Al Shoyoukh, Farwaniya Governorate, 86355, Kuwait',
@@ -49,11 +47,11 @@ const INITIAL_BRANCHES: BranchData[] = [
   {
     id: 'branch-2',
     branchName: 'Salmiya Branch',
-    phoneNo: '(965) 22458910',
-    faxNo: '1234561199',
-    physicalStock: 'Yes',
+    branchType: 'Sales Branch',
+    mobileNo: '(965) 22458910',
+    email: 'salmiya@spotlot.com',
     country: 'Kuwait',
-    state: 'Hawalli Governorate',
+    governorate: 'Hawalli Governorate',
     city: 'Salmiya',
     address: 'Salem Al Mubarak St, Block 2, Salmiya, Kuwait',
     latitude: '29.33389',
@@ -124,7 +122,7 @@ export function VendorBranches() {
       const addr = data?.address || {};
 
       const nextCountry = addr.country || '';
-      const nextState = addr.state || addr.governorate || addr.region || '';
+      const nextGov = addr.state || addr.governorate || addr.region || '';
       const nextCity =
         addr.city ||
         addr.town ||
@@ -138,16 +136,15 @@ export function VendorBranches() {
         addr.neighbourhood || addr.suburb,
         addr.city_district,
         nextCity,
-        nextState,
+        nextGov,
         nextCountry,
       ].filter(Boolean);
-      const nextAddress =
-        data?.display_name || areaParts.join(', ');
+      const nextAddress = data?.display_name || areaParts.join(', ');
 
       setDraft((prev) => ({
         ...prev,
         country: nextCountry || prev.country,
-        state: nextState || prev.state,
+        governorate: nextGov || prev.governorate,
         city: nextCity || prev.city,
         address: nextAddress || prev.address,
       }));
@@ -190,13 +187,10 @@ export function VendorBranches() {
       .setLngLat([lng, lat])
       .addTo(map);
 
-    // Keep pin at map center while panning/moving map
     map.on('move', () => {
-      const center = map.getCenter();
-      marker.setLngLat(center);
+      marker.setLngLat(map.getCenter());
     });
 
-    // When map finishes moving, update lat/lng & reverse geocode city/area/address
     map.on('moveend', () => {
       const center = map.getCenter();
       skipNextFlyRef.current = true;
@@ -208,7 +202,6 @@ export function VendorBranches() {
       void reverseGeocode(center.lat, center.lng);
     });
 
-    // Clicking on map centers map & updates fields
     map.on('click', (e) => {
       map.flyTo({ center: [e.lngLat.lng, e.lngLat.lat], speed: 1.4, essential: true });
     });
@@ -225,7 +218,7 @@ export function VendorBranches() {
     };
   }, [activeTab, reverseGeocode]);
 
-  // Sync map when lat/lng inputs are edited manually
+  // Sync map when lat/lng changes from input or branch selection
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
@@ -255,11 +248,11 @@ export function VendorBranches() {
     const emptyBranch: BranchData = {
       id: `branch-${Date.now()}`,
       branchName: '',
-      phoneNo: '',
-      faxNo: '',
-      physicalStock: 'No',
+      branchType: 'Main Branch',
+      mobileNo: '',
+      email: '',
       country: 'Kuwait',
-      state: '',
+      governorate: '',
       city: '',
       address: '',
       latitude: '29.26304',
@@ -303,435 +296,424 @@ export function VendorBranches() {
   };
 
   return (
-    <div className="aman-branches-layout">
-      {/* Left Side: Flat List of Branches (No Tree Structure) */}
-      <aside className="aman-branches-list-panel" aria-label="Branches list">
-        <div className="aman-branches-list-panel__header">
-          <div>
-            <h2 className="aman-branches-list-panel__title">Branches</h2>
-            <span className="aman-branches-list-panel__sub">
-              {branches.length} {branches.length === 1 ? 'branch' : 'branches'}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="aman-icon-btn aman-icon-btn--dark"
-            onClick={handleStartAddNew}
-            title="Add new branch"
-            aria-label="Add new branch"
-          >
-            <Plus size={16} strokeWidth={2.2} />
-          </button>
-        </div>
+    <div className="aman-page">
+      <div className="aman-page__top">
+        <h1 className="aman-page__heading">Branches</h1>
+      </div>
 
-        <div className="aman-branches-list" role="listbox" aria-label="Branches">
-          {branches.map((branch) => {
-            const isSelected = !isAddingNew && branch.id === selectedId;
-            return (
-              <button
-                key={branch.id}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                className={`aman-branch-item ${
-                  isSelected ? 'aman-branch-item--selected' : ''
-                }`}
-                onClick={() => handleSelectBranch(branch.id)}
-              >
-                <span className="aman-branch-item__left">
-                  <Building2 size={16} strokeWidth={1.9} />
-                  <span className="aman-branch-item__name">{branch.branchName}</span>
-                </span>
-                <Check size={15} strokeWidth={2.3} className="aman-branch-item__check" />
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-
-      {/* Right Side: Selected Branch Details */}
-      <div className="aman-branches">
-        <div className="aman-branches__header">
-          <div className="aman-branches__header-left">
-            <h1 className="aman-branches__title">
-              {isAddingNew ? 'New Branch' : currentBranch.branchName}
-            </h1>
-          </div>
-
-          <div className="aman-branches__header-actions">
+      {/* 50% Left List / 50% Right Details Split */}
+      <div className="aman-split-50">
+        {/* Left 50%: Amanrow-style Flat Line List (Name Only) */}
+        <section className="aman-card aman-list-card" aria-label="Branches list">
+          <div className="aman-list-card__header">
+            <span className="aman-list-card__title">Branches</span>
             <button
               type="button"
-              className="aman-icon-btn aman-icon-btn--dark"
+              className="aman-icon-btn"
               onClick={handleStartAddNew}
               title="Add new branch"
               aria-label="Add new branch"
             >
               <Plus size={16} strokeWidth={2.2} />
             </button>
-          {isEditingTop ? (
-            <>
-              <button
-                type="button"
-                className="aman-icon-btn"
-                onClick={handleCancelEdit}
-                title="Cancel"
-                aria-label="Cancel edit"
-              >
-                <ArrowLeft size={16} strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                className="aman-icon-btn aman-icon-btn--primary"
-                onClick={() => handleSaveChanges('Branch details saved.')}
-                title="Save branch"
-                aria-label="Save branch"
-              >
-                <Save size={16} strokeWidth={2} />
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="aman-icon-btn"
-              onClick={() => {
-                setIsEditingTop(true);
-                setSaveNotice(null);
-              }}
-              title="Edit branch details"
-              aria-label="Edit branch details"
-            >
-              <Pencil size={16} strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {saveNotice && <div className="aman-save-banner">{saveNotice}</div>}
-
-      {/* Top Info Table (Inline Editable) */}
-      <div className="aman-info-list">
-        {(isEditingTop || isAddingNew) && (
-          <div className="aman-info-row">
-            <span className="aman-info-row__label">Branch Name</span>
-            <input
-              type="text"
-              className="aman-inline-input"
-              value={draft.branchName}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, branchName: e.target.value }))
-              }
-              placeholder="Enter branch name"
-            />
           </div>
-        )}
 
-        <div className="aman-info-row">
-          <span className="aman-info-row__label">Phone No.</span>
-          {isEditingTop ? (
-            <input
-              type="text"
-              className="aman-inline-input"
-              value={draft.phoneNo}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, phoneNo: e.target.value }))
-              }
-              placeholder="(965) 65646809"
-            />
-          ) : (
-            <span className="aman-info-row__value">{draft.phoneNo}</span>
-          )}
-        </div>
+          <div className="aman-line-list" role="listbox" aria-label="Branches">
+            {branches.map((branch) => {
+              const isSelected = !isAddingNew && branch.id === selectedId;
+              return (
+                <button
+                  key={branch.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`aman-line-row ${
+                    isSelected ? 'aman-line-row--selected' : ''
+                  }`}
+                  onClick={() => handleSelectBranch(branch.id)}
+                >
+                  {branch.branchName}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-        <div className="aman-info-row">
-          <span className="aman-info-row__label">Fax No.</span>
-          {isEditingTop ? (
-            <input
-              type="text"
-              className="aman-inline-input"
-              value={draft.faxNo}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, faxNo: e.target.value }))
-              }
-              placeholder="1234561155"
-            />
-          ) : (
-            <span className="aman-info-row__value">{draft.faxNo}</span>
-          )}
-        </div>
-
-        <div className="aman-info-row">
-          <span className="aman-info-row__label">Physical Stock</span>
-          {isEditingTop ? (
-            <select
-              className="aman-inline-input"
-              value={draft.physicalStock}
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  physicalStock: e.target.value as 'No' | 'Yes',
-                }))
-              }
-            >
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
-            </select>
-          ) : (
-            <span className="aman-info-row__value">{draft.physicalStock}</span>
-          )}
-        </div>
-      </div>
-
-      {/* Tabs: Location | Banks | Cashiers */}
-      <div className="aman-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'location'}
-          className={`aman-tab ${activeTab === 'location' ? 'aman-tab--active' : ''}`}
-          onClick={() => setActiveTab('location')}
-        >
-          Location
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'banks'}
-          className={`aman-tab ${activeTab === 'banks' ? 'aman-tab--active' : ''}`}
-          onClick={() => setActiveTab('banks')}
-        >
-          Banks
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'cashiers'}
-          className={`aman-tab ${activeTab === 'cashiers' ? 'aman-tab--active' : ''}`}
-          onClick={() => setActiveTab('cashiers')}
-        >
-          Cashiers
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'location' && (
-        <div className="aman-location-section">
-          <div className="aman-location-toolbar">
-            {isEditingLocation ? (
-              <>
+        {/* Right 50%: Selected Branch Details (Amanrow Style + Orosarto Fields) */}
+        <section className="aman-card aman-detail-card" aria-label="Selected branch">
+          <div className="aman-detail-card__topbar">
+            <div className="aman-detail-card__nav">
+              {isEditingTop ? (
                 <button
                   type="button"
                   className="aman-icon-btn"
                   onClick={handleCancelEdit}
                   title="Back"
-                  aria-label="Back"
+                  aria-label="Cancel edit"
                 >
                   <ArrowLeft size={16} strokeWidth={2} />
                 </button>
+              ) : (
+                <span className="aman-detail-card__count">
+                  {isAddingNew ? 'New Branch' : currentBranch.branchName}
+                </span>
+              )}
+            </div>
+
+            <div className="aman-detail-card__actions">
+              {isEditingTop ? (
                 <button
                   type="button"
                   className="aman-icon-btn aman-icon-btn--primary"
-                  onClick={() => handleSaveChanges('Location saved.')}
-                  title="Save location"
-                  aria-label="Save location"
+                  onClick={() => handleSaveChanges('Branch saved.')}
+                  title="Save branch"
+                  aria-label="Save branch"
                 >
                   <Save size={16} strokeWidth={2} />
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="aman-icon-btn"
-                onClick={() => {
-                  setIsEditingLocation(true);
-                  setSaveNotice(null);
-                }}
-                title="Edit location"
-                aria-label="Edit location"
-              >
-                <Pencil size={16} strokeWidth={2} />
-              </button>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  className="aman-icon-btn"
+                  onClick={() => {
+                    setIsEditingTop(true);
+                    setSaveNotice(null);
+                  }}
+                  title="Edit branch"
+                  aria-label="Edit branch"
+                >
+                  <Pencil size={16} strokeWidth={2} />
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="aman-location-grid">
-            {/* Left Fields */}
-            <div className="aman-location-fields">
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">Country</span>
-                {isEditingLocation ? (
-                  <input
-                    type="text"
-                    className="aman-inline-input"
-                    value={draft.country}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, country: e.target.value }))
-                    }
-                    placeholder="Country"
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.country}</span>
-                )}
-              </div>
+          {saveNotice && <div className="aman-save-banner">{saveNotice}</div>}
 
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">State</span>
-                {isEditingLocation ? (
-                  <input
-                    type="text"
-                    className="aman-inline-input"
-                    value={draft.state}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, state: e.target.value }))
-                    }
-                    placeholder="State / Area"
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.state || '—'}</span>
-                )}
-              </div>
-
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">City</span>
-                {isEditingLocation ? (
-                  <input
-                    type="text"
-                    className="aman-inline-input"
-                    value={draft.city}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, city: e.target.value }))
-                    }
-                    placeholder="City"
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.city}</span>
-                )}
-              </div>
-
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">Address</span>
-                {isEditingLocation ? (
-                  <textarea
-                    className="aman-inline-textarea"
-                    rows={3}
-                    value={draft.address}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, address: e.target.value }))
-                    }
-                    placeholder="Street, block, area"
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.address}</span>
-                )}
-              </div>
-
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">Latitude</span>
-                {isEditingLocation ? (
-                  <input
-                    type="text"
-                    className="aman-inline-input"
-                    value={draft.latitude}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, latitude: e.target.value }))
-                    }
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.latitude}</span>
-                )}
-              </div>
-
-              <div className="aman-info-row">
-                <span className="aman-info-row__label">Longitude</span>
-                {isEditingLocation ? (
-                  <input
-                    type="text"
-                    className="aman-inline-input"
-                    value={draft.longitude}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, longitude: e.target.value }))
-                    }
-                  />
-                ) : (
-                  <span className="aman-info-row__value">{draft.longitude}</span>
-                )}
-              </div>
-            </div>
-
-            {/* Right Map + Location Details + Save Address */}
-            <div className="aman-map-card">
-              <div className="aman-map-box">
-                <div ref={mapContainerRef} className="aman-map-canvas" />
-                <div className="aman-map-zoom">
-                  <button
-                    type="button"
-                    className="aman-map-zoom__btn"
-                    onClick={() => mapRef.current?.zoomIn({ duration: 200 })}
-                    aria-label="Zoom in"
-                  >
-                    +
-                  </button>
-                  <button
-                    type="button"
-                    className="aman-map-zoom__btn"
-                    onClick={() => mapRef.current?.zoomOut({ duration: 200 })}
-                    aria-label="Zoom out"
-                  >
-                    −
-                  </button>
-                </div>
-              </div>
-
-              <div className="aman-loc-details">
-                <span className="aman-loc-details__caption">Location details</span>
-                <div className="aman-loc-details__summary">
-                  <MapPin size={18} className="aman-loc-details__pin" />
-                  <div>
-                    <div className="aman-loc-details__city">
-                      {draft.city || 'Location'}
-                    </div>
-                    <div className="aman-loc-details__addr">
-                      {draft.address || `${draft.latitude}, ${draft.longitude}`}
-                    </div>
-                  </div>
-                </div>
-
+          {/* Orosarto Branch Fields in Amanrow Key-Value Row Style */}
+          <div className="aman-info-list">
+            <div className="aman-info-row">
+              <span className="aman-info-row__label">Branch Name</span>
+              {isEditingTop ? (
                 <input
                   type="text"
                   className="aman-inline-input"
-                  value={draft.additionalDetails}
+                  value={draft.branchName}
                   onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      additionalDetails: e.target.value,
-                    }))
+                    setDraft((prev) => ({ ...prev, branchName: e.target.value }))
                   }
-                  placeholder="Additional address details"
+                  placeholder="Enter branch name"
                 />
+              ) : (
+                <span className="aman-info-row__value">{draft.branchName}</span>
+              )}
+            </div>
 
-                <button
-                  type="button"
-                  className="aman-save-addr-btn"
-                  onClick={() => handleSaveChanges('Address saved.')}
-                >
-                  Save address
-                </button>
-              </div>
+            <div className="aman-info-row">
+              <span className="aman-info-row__label">Branch Type</span>
+              {isEditingTop ? (
+                <input
+                  type="text"
+                  className="aman-inline-input"
+                  value={draft.branchType}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, branchType: e.target.value }))
+                  }
+                  placeholder="Main Branch"
+                />
+              ) : (
+                <span className="aman-info-row__value">{draft.branchType}</span>
+              )}
+            </div>
+
+            <div className="aman-info-row">
+              <span className="aman-info-row__label">Mobile No</span>
+              {isEditingTop ? (
+                <input
+                  type="text"
+                  className="aman-inline-input"
+                  value={draft.mobileNo}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, mobileNo: e.target.value }))
+                  }
+                  placeholder="(965) 65646809"
+                />
+              ) : (
+                <span className="aman-info-row__value">{draft.mobileNo}</span>
+              )}
+            </div>
+
+            <div className="aman-info-row">
+              <span className="aman-info-row__label">Email</span>
+              {isEditingTop ? (
+                <input
+                  type="email"
+                  className="aman-inline-input"
+                  value={draft.email}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, email: e.target.value }))
+                  }
+                  placeholder="email@example.com"
+                />
+              ) : (
+                <span className="aman-info-row__value">{draft.email}</span>
+              )}
             </div>
           </div>
-        </div>
-      )}
 
-      {activeTab === 'banks' && (
-        <div className="aman-tab-placeholder">
-          No banks added yet. (Hardcoded placeholder — API will be connected later.)
-        </div>
-      )}
+          {/* Amanrow Tabs: Location | Banks | Cashiers */}
+          <div className="aman-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'location'}
+              className={`aman-tab ${activeTab === 'location' ? 'aman-tab--active' : ''}`}
+              onClick={() => setActiveTab('location')}
+            >
+              Location
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'banks'}
+              className={`aman-tab ${activeTab === 'banks' ? 'aman-tab--active' : ''}`}
+              onClick={() => setActiveTab('banks')}
+            >
+              Banks
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'cashiers'}
+              className={`aman-tab ${activeTab === 'cashiers' ? 'aman-tab--active' : ''}`}
+              onClick={() => setActiveTab('cashiers')}
+            >
+              Cashiers
+            </button>
+          </div>
 
-      {activeTab === 'cashiers' && (
-        <div className="aman-tab-placeholder">
-          No cashiers added yet. (Hardcoded placeholder — API will be connected later.)
-        </div>
-      )}
+          {activeTab === 'location' && (
+            <div className="aman-location-section">
+              <div className="aman-location-toolbar">
+                {isEditingLocation ? (
+                  <>
+                    <button
+                      type="button"
+                      className="aman-icon-btn"
+                      onClick={handleCancelEdit}
+                      title="Back"
+                      aria-label="Back"
+                    >
+                      <ArrowLeft size={16} strokeWidth={2} />
+                    </button>
+                    <button
+                      type="button"
+                      className="aman-icon-btn aman-icon-btn--primary"
+                      onClick={() => handleSaveChanges('Location saved.')}
+                      title="Save location"
+                      aria-label="Save location"
+                    >
+                      <Save size={16} strokeWidth={2} />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="aman-icon-btn"
+                    onClick={() => {
+                      setIsEditingLocation(true);
+                      setSaveNotice(null);
+                    }}
+                    title="Edit location"
+                    aria-label="Edit location"
+                  >
+                    <Pencil size={16} strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+
+              <div className="aman-location-grid">
+                {/* Left Location Fields */}
+                <div className="aman-location-fields">
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Country</span>
+                    {isEditingLocation ? (
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={draft.country}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, country: e.target.value }))
+                        }
+                        placeholder="Country"
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">{draft.country}</span>
+                    )}
+                  </div>
+
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Governorate</span>
+                    {isEditingLocation ? (
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={draft.governorate}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, governorate: e.target.value }))
+                        }
+                        placeholder="Governorate / Area"
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">
+                        {draft.governorate || '—'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">City</span>
+                    {isEditingLocation ? (
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={draft.city}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, city: e.target.value }))
+                        }
+                        placeholder="City"
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">{draft.city}</span>
+                    )}
+                  </div>
+
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Address</span>
+                    {isEditingLocation ? (
+                      <textarea
+                        className="aman-inline-textarea"
+                        rows={3}
+                        value={draft.address}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, address: e.target.value }))
+                        }
+                        placeholder="Street, block, area"
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">{draft.address}</span>
+                    )}
+                  </div>
+
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Latitude</span>
+                    {isEditingLocation ? (
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={draft.latitude}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, latitude: e.target.value }))
+                        }
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">{draft.latitude}</span>
+                    )}
+                  </div>
+
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Longitude</span>
+                    {isEditingLocation ? (
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={draft.longitude}
+                        onChange={(e) =>
+                          setDraft((prev) => ({ ...prev, longitude: e.target.value }))
+                        }
+                      />
+                    ) : (
+                      <span className="aman-info-row__value">{draft.longitude}</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Map + Location Details + Save Address */}
+                <div className="aman-map-card">
+                  <div className="aman-map-box">
+                    <div ref={mapContainerRef} className="aman-map-canvas" />
+                    <div className="aman-map-zoom">
+                      <button
+                        type="button"
+                        className="aman-map-zoom__btn"
+                        onClick={() => mapRef.current?.zoomIn({ duration: 200 })}
+                        aria-label="Zoom in"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        className="aman-map-zoom__btn"
+                        onClick={() => mapRef.current?.zoomOut({ duration: 200 })}
+                        aria-label="Zoom out"
+                      >
+                        −
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="aman-loc-details">
+                    <span className="aman-loc-details__caption">Location details</span>
+                    <div className="aman-loc-details__summary">
+                      <MapPin size={18} className="aman-loc-details__pin" />
+                      <div>
+                        <div className="aman-loc-details__city">
+                          {draft.city || 'Location'}
+                        </div>
+                        <div className="aman-loc-details__addr">
+                          {draft.address || `${draft.latitude}, ${draft.longitude}`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      value={draft.additionalDetails}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          additionalDetails: e.target.value,
+                        }))
+                      }
+                      placeholder="Additional address details"
+                    />
+
+                    <button
+                      type="button"
+                      className="aman-save-addr-btn"
+                      onClick={() => handleSaveChanges('Address saved.')}
+                    >
+                      Save address
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'banks' && (
+            <div className="aman-tab-placeholder">
+              No banks added yet. (Hardcoded placeholder — API will be connected later.)
+            </div>
+          )}
+
+          {activeTab === 'cashiers' && (
+            <div className="aman-tab-placeholder">
+              No cashiers added yet. (Hardcoded placeholder — API will be connected later.)
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

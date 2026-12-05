@@ -1398,103 +1398,119 @@ body,
   }
 }
 
-/* Amanrow-style Branches Page (Flat List Left + Selected Branch Right) */
-.aman-branches-layout {
+/* Amanrow 50/50 Split Branches Page (Line List Left + Detail Card Right) */
+.aman-page {
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.aman-branches-list-panel {
-  width: 260px;
-  flex-shrink: 0;
-  border: 1px solid #e8eaed;
-  border-radius: 12px;
-  background-color: #ffffff;
-  overflow: hidden;
-}
-
-.aman-branches-list-panel__header {
+.aman-page__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 14px 12px;
-  border-bottom: 1px solid #f1f3f4;
 }
 
-.aman-branches-list-panel__title {
+.aman-page__heading {
   margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.aman-split-50 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.aman-card {
+  background-color: #ffffff;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.aman-list-card {
+  padding: 16px;
+}
+
+.aman-list-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.aman-list-card__title {
   font-size: 15px;
   font-weight: 600;
   color: #202124;
 }
 
-.aman-branches-list-panel__sub {
-  font-size: 12px;
-  color: #5f6368;
-}
-
-.aman-branches-list {
+.aman-line-list {
   display: flex;
   flex-direction: column;
-  padding: 6px;
-  gap: 4px;
 }
 
-.aman-branch-item {
+.aman-line-row {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
+  padding: 12px 10px;
   border: none;
-  border-left: 3px solid transparent;
-  border-radius: 8px;
+  border-bottom: 1px solid #e8eaed;
   background-color: transparent;
   font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   color: #202124;
-  cursor: pointer;
   text-align: left;
-  transition: background-color 0.14s ease, border-left-color 0.14s ease;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
 }
 
-.aman-branch-item:hover {
+.aman-line-row:hover {
   background-color: #f8f9fa;
 }
 
-.aman-branch-item--selected {
+.aman-line-row--selected {
   background-color: #e8f0fe;
-  border-left-color: #1a73e8;
   font-weight: 600;
+  color: #1a73e8;
 }
 
-.aman-branch-item__left {
+.aman-detail-card {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aman-detail-card__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f3f4;
+}
+
+.aman-detail-card__nav {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
 }
 
-.aman-branch-item__name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.aman-detail-card__count {
+  font-size: 15px;
+  font-weight: 600;
+  color: #202124;
 }
 
-.aman-branch-item__check {
-  color: #188038;
-  flex-shrink: 0;
-}
-
-.aman-branches {
-  flex: 1;
-  min-width: 0;
+.aman-detail-card__actions {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  gap: 8px;
 }
 
 .aman-branches__header {
@@ -1828,12 +1844,8 @@ body,
 }
 
 @media (max-width: 900px) {
-  .aman-branches-layout {
-    flex-direction: column;
-  }
-
-  .aman-branches-list-panel {
-    width: 100%;
+  .aman-split-50 {
+    grid-template-columns: 1fr;
   }
 
   .aman-location-grid {
