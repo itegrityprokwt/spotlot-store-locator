@@ -8,10 +8,10 @@ export default async function handler(req, res) {
 
   try {
     const body = parseJsonBody(req);
-    const shopName = String(body.shopName || '').trim();
+    const shopName = String(body.companyName || body.shopName || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     const mobileNo = String(body.mobileNo || '').trim();
-    const branchType = String(body.branchType || '').trim();
+    const branchType = String(body.branchType || 'Main Branch').trim();
     const ibanNumber = String(body.ibanNumber || '').trim();
     const commercialDoc = String(body.commercialRegistrationDoc || '').trim();
     const address = String(body.address || '').trim();

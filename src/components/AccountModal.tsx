@@ -34,10 +34,10 @@ export function AccountModal({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [shopName, setShopName] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [vendorEmail, setVendorEmail] = useState(authUser?.email || '');
   const [mobileNo, setMobileNo] = useState('');
-  const [branchType, setBranchType] = useState('');
+  const [branchType, setBranchType] = useState('Main Branch');
   const [ibanNumber, setIbanNumber] = useState('');
   const [commercialDocName, setCommercialDocName] = useState('');
   const [vendorAddress, setVendorAddress] = useState('');
@@ -142,15 +142,15 @@ export function AccountModal({
   const handleVendorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
-      !shopName.trim() ||
+      !companyName.trim() ||
       !vendorEmail.trim() ||
       !mobileNo.trim() ||
-      !branchType ||
+      !branchType.trim() ||
       !vendorAddress.trim()
     ) {
       setFeedback({
         kind: 'error',
-        text: 'Please fill in Shop Name, Email, Mobile No, Branch Type, and Address.',
+        text: 'Please fill in Company Name, Email, Mobile No, Branch, and Address.',
       });
       return;
     }
@@ -163,10 +163,11 @@ export function AccountModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: authUser?.id || null,
-          shopName: shopName.trim(),
+          companyName: companyName.trim(),
+          shopName: companyName.trim(),
           email: vendorEmail.trim(),
           mobileNo: mobileNo.trim(),
-          branchType,
+          branchType: branchType.trim(),
           ibanNumber: ibanNumber.trim(),
           commercialRegistrationDoc: commercialDocName,
           address: vendorAddress.trim(),
@@ -177,7 +178,7 @@ export function AccountModal({
         setFeedback({ kind: 'error', text: data?.error || 'Vendor registration failed.' });
         return;
       }
-      onVendorSuccess(shopName.trim());
+      onVendorSuccess(companyName.trim());
       onClose();
     } catch {
       setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
@@ -487,19 +488,19 @@ export function AccountModal({
 
             <div className="vendor-form-grid">
               <div className="account-field">
-                <label className="account-field__label" htmlFor="vendor-shop-name">
-                  Shop Name
+                <label className="account-field__label" htmlFor="vendor-company-name">
+                  Company Name
                 </label>
                 <input
-                  id="vendor-shop-name"
+                  id="vendor-company-name"
                   type="text"
                   className="account-field__input"
-                  value={shopName}
+                  value={companyName}
                   onChange={(e) => {
-                    setShopName(e.target.value);
+                    setCompanyName(e.target.value);
                     setFeedback(null);
                   }}
-                  placeholder="Shop Name"
+                  placeholder="Company Name"
                 />
               </div>
 
@@ -539,24 +540,19 @@ export function AccountModal({
 
               <div className="account-field">
                 <label className="account-field__label" htmlFor="vendor-branch-type">
-                  Branch Type
+                  Branch
                 </label>
-                <select
+                <input
                   id="vendor-branch-type"
+                  type="text"
                   className="account-field__input"
                   value={branchType}
                   onChange={(e) => {
                     setBranchType(e.target.value);
                     setFeedback(null);
                   }}
-                >
-                  <option value="">Select branch type</option>
-                  <option value="Grocery Store">Grocery Store</option>
-                  <option value="Supermarket">Supermarket</option>
-                  <option value="Fruits">Fruits</option>
-                  <option value="Department Store">Department Store</option>
-                  <option value="Other">Other</option>
-                </select>
+                  placeholder="Main Branch"
+                />
               </div>
 
               <div className="account-field">
