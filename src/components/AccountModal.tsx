@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowLeft, Upload, Wrench } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Upload, Wrench } from 'lucide-react';
 import type { AuthUser } from '../types';
 import type { AccountView } from './UserProfileMenu';
 
@@ -28,12 +28,16 @@ export function AccountModal({
   const [regUsername, setRegUsername] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [newUsername, setNewUsername] = useState(currentName);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [vendorEmail, setVendorEmail] = useState(authUser?.email || '');
   const [mobileNo, setMobileNo] = useState('');
@@ -203,9 +207,51 @@ export function AccountModal({
 
       <div className="account-overlay__body">
         {view.type === 'signin' && (
-          <form className="account-card" onSubmit={handleSignInSubmit}>
-            <h2 className="account-card__title">Sign In</h2>
+          <form className="account-card account-card--auth" onSubmit={handleSignInSubmit}>
+            <div className="account-card__logo-wrap">
+              <img
+                src="/spotlot-logo.png"
+                alt="SpotLot"
+                className="account-card__logo"
+              />
+            </div>
+            <h2 className="account-card__title">Welcome back</h2>
             <p className="account-card__subtitle">Sign in to your SpotLot account</p>
+
+            <button
+              type="button"
+              className="account-google-btn"
+              onClick={() =>
+                setFeedback({
+                  kind: 'error',
+                  text: 'Google Sign-In is coming soon. Please sign in with your email or username below.',
+                })
+              }
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="account-divider">
+              <span>or</span>
+            </div>
 
             <div className="account-field">
               <label className="account-field__label" htmlFor="signin-identifier">
@@ -228,17 +274,28 @@ export function AccountModal({
               <label className="account-field__label" htmlFor="signin-password">
                 Password
               </label>
-              <input
-                id="signin-password"
-                type="password"
-                className="account-field__input"
-                value={authPassword}
-                onChange={(e) => {
-                  setAuthPassword(e.target.value);
-                  setFeedback(null);
-                }}
-                placeholder="Enter password"
-              />
+              <div className="account-password-wrap">
+                <input
+                  id="signin-password"
+                  type={showAuthPassword ? 'text' : 'password'}
+                  className="account-field__input account-password-wrap__input"
+                  value={authPassword}
+                  onChange={(e) => {
+                    setAuthPassword(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Enter password"
+                />
+                <button
+                  type="button"
+                  className="account-password-toggle"
+                  onClick={() => setShowAuthPassword((prev) => !prev)}
+                  aria-label={showAuthPassword ? 'Hide password' : 'Show password'}
+                  title={showAuthPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showAuthPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {feedback && (
@@ -259,6 +316,7 @@ export function AccountModal({
                 onClick={() => {
                   setFeedback(null);
                   setAuthPassword('');
+                  setShowAuthPassword(false);
                   onSwitchView({ type: 'register' });
                 }}
               >
@@ -269,9 +327,51 @@ export function AccountModal({
         )}
 
         {view.type === 'register' && (
-          <form className="account-card" onSubmit={handleRegisterSubmit}>
-            <h2 className="account-card__title">Create Account</h2>
+          <form className="account-card account-card--auth" onSubmit={handleRegisterSubmit}>
+            <div className="account-card__logo-wrap">
+              <img
+                src="/spotlot-logo.png"
+                alt="SpotLot"
+                className="account-card__logo"
+              />
+            </div>
+            <h2 className="account-card__title">Create your account</h2>
             <p className="account-card__subtitle">Register a new SpotLot account</p>
+
+            <button
+              type="button"
+              className="account-google-btn"
+              onClick={() =>
+                setFeedback({
+                  kind: 'error',
+                  text: 'Google Sign-Up is coming soon. Please register with your details below.',
+                })
+              }
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="account-divider">
+              <span>or</span>
+            </div>
 
             <div className="account-field">
               <label className="account-field__label" htmlFor="reg-username">
@@ -311,17 +411,28 @@ export function AccountModal({
               <label className="account-field__label" htmlFor="reg-password">
                 Password
               </label>
-              <input
-                id="reg-password"
-                type="password"
-                className="account-field__input"
-                value={authPassword}
-                onChange={(e) => {
-                  setAuthPassword(e.target.value);
-                  setFeedback(null);
-                }}
-                placeholder="At least 6 characters"
-              />
+              <div className="account-password-wrap">
+                <input
+                  id="reg-password"
+                  type={showAuthPassword ? 'text' : 'password'}
+                  className="account-field__input account-password-wrap__input"
+                  value={authPassword}
+                  onChange={(e) => {
+                    setAuthPassword(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="At least 6 characters"
+                />
+                <button
+                  type="button"
+                  className="account-password-toggle"
+                  onClick={() => setShowAuthPassword((prev) => !prev)}
+                  aria-label={showAuthPassword ? 'Hide password' : 'Show password'}
+                  title={showAuthPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showAuthPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {feedback && (
@@ -342,6 +453,7 @@ export function AccountModal({
                 onClick={() => {
                   setFeedback(null);
                   setAuthPassword('');
+                  setShowAuthPassword(false);
                   onSwitchView({ type: 'signin' });
                 }}
               >
@@ -411,51 +523,81 @@ export function AccountModal({
               <label className="account-field__label" htmlFor="current-password">
                 Current Password
               </label>
-              <input
-                id="current-password"
-                type="password"
-                className="account-field__input"
-                value={currentPassword}
-                onChange={(e) => {
-                  setCurrentPassword(e.target.value);
-                  setFeedback(null);
-                }}
-                placeholder="Enter current password"
-              />
+              <div className="account-password-wrap">
+                <input
+                  id="current-password"
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  className="account-field__input account-password-wrap__input"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Enter current password"
+                />
+                <button
+                  type="button"
+                  className="account-password-toggle"
+                  onClick={() => setShowCurrentPassword((prev) => !prev)}
+                  aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                >
+                  {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <div className="account-field">
               <label className="account-field__label" htmlFor="new-password">
                 New Password
               </label>
-              <input
-                id="new-password"
-                type="password"
-                className="account-field__input"
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  setFeedback(null);
-                }}
-                placeholder="Enter new password"
-              />
+              <div className="account-password-wrap">
+                <input
+                  id="new-password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  className="account-field__input account-password-wrap__input"
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Enter new password"
+                />
+                <button
+                  type="button"
+                  className="account-password-toggle"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                >
+                  {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <div className="account-field">
               <label className="account-field__label" htmlFor="confirm-password">
                 Confirm New Password
               </label>
-              <input
-                id="confirm-password"
-                type="password"
-                className="account-field__input"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setFeedback(null);
-                }}
-                placeholder="Confirm New Password"
-              />
+              <div className="account-password-wrap">
+                <input
+                  id="confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="account-field__input account-password-wrap__input"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setFeedback(null);
+                  }}
+                  placeholder="Confirm New Password"
+                />
+                <button
+                  type="button"
+                  className="account-password-toggle"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                >
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {feedback && (
