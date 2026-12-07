@@ -45,6 +45,37 @@ export function App() {
     }
   }, []);
 
+  // Complete Supabase Google OAuth callback when redirected back with #access_token
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash || !hash.includes('access_token=')) return;
+
+    const params = new URLSearchParams(hash.slice(1));
+    const accessToken = params.get('access_token');
+    if (!accessToken) return;
+
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    );
+
+    fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          handleAuthSuccess(data.user as AuthUser);
+        }
+      })
+      .catch(() => {
+        // ignore OAuth callback errors
+      });
+  }, [handleAuthSuccess]);
+
   const handleVendorSuccess = useCallback((shopName: string) => {
     setVendorShopName(shopName);
     setAuthUser((prev) => {

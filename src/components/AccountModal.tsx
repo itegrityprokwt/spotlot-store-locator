@@ -191,6 +191,13 @@ export function AccountModal({
     }
   };
 
+  const handleGoogleContinue = () => {
+    setIsSubmitting(true);
+    setFeedback(null);
+    const redirectTo = window.location.origin;
+    window.location.href = `/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`;
+  };
+
   return (
     <div className="account-overlay" role="dialog" aria-modal="true">
       <div className="account-overlay__top">
@@ -221,12 +228,8 @@ export function AccountModal({
             <button
               type="button"
               className="account-google-btn"
-              onClick={() =>
-                setFeedback({
-                  kind: 'error',
-                  text: 'Google Sign-In is coming soon. Please sign in with your email or username below.',
-                })
-              }
+              onClick={handleGoogleContinue}
+              disabled={isSubmitting}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -341,12 +344,8 @@ export function AccountModal({
             <button
               type="button"
               className="account-google-btn"
-              onClick={() =>
-                setFeedback({
-                  kind: 'error',
-                  text: 'Google Sign-Up is coming soon. Please register with your details below.',
-                })
-              }
+              onClick={handleGoogleContinue}
+              disabled={isSubmitting}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path
