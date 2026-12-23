@@ -559,17 +559,6 @@ export function VendorProducts() {
                   <span className="aman-info-row__label">Item Status</span>
                   <span className="aman-info-row__value">{activeData.status}</span>
                 </div>
-
-                <div className="aman-info-row">
-                  <span className="aman-info-row__label">Item Image</span>
-                  <div className="aman-item-mini-thumb">
-                    {activeData.image_url ? (
-                      <img src={activeData.image_url} alt={activeData.en} />
-                    ) : (
-                      <Package size={20} strokeWidth={1.7} />
-                    )}
-                  </div>
-                </div>
               </div>
             </>
           )}
