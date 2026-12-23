@@ -18,8 +18,11 @@ interface ProductItem {
   en: string;
   ar: string;
   category_cd: string;
+  category_name: string;
   description: string;
   brand_cd: string;
+  brand_name: string;
+  supplier_name: string;
   unit_cd: string;
   tax_rate: string;
   unit_price: string;
@@ -42,11 +45,14 @@ const INITIAL_PRODUCTS: ProductItem[] = [
   {
     item_cd: 7,
     bar_cd: '8546',
-    en: 'test',
-    ar: 'test',
+    en: 'Test Product',
+    ar: 'منتج تجريبي',
     category_cd: '1',
+    category_name: 'Grocery',
     description: 'test',
     brand_cd: '1',
+    brand_name: 'test700',
+    supplier_name: 'ABC',
     unit_cd: '5',
     tax_rate: '5',
     unit_price: '2',
@@ -68,10 +74,13 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     item_cd: 8,
     bar_cd: '89010588',
     en: 'KitKat',
-    ar: 'KitKat',
+    ar: 'كيت كات',
     category_cd: '1',
+    category_name: 'Snacks',
     description: 'KitKat Chocolate',
     brand_cd: '1',
+    brand_name: 'Nestlé',
+    supplier_name: 'Kuwait Foods',
     unit_cd: '5',
     tax_rate: '2',
     unit_price: '1',
@@ -93,10 +102,13 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     item_cd: 9,
     bar_cd: '89014910',
     en: 'Lays',
-    ar: 'Lays',
+    ar: 'ليز',
     category_cd: '1',
+    category_name: 'Snacks',
     description: 'Lays Classic Chips',
     brand_cd: '1',
+    brand_name: 'PepsiCo',
+    supplier_name: 'Gulf Distributors',
     unit_cd: '5',
     tax_rate: '2',
     unit_price: '1',
@@ -161,25 +173,30 @@ export function VendorProducts() {
     return items.filter((item) => {
       if (
         filterCategory.trim() &&
-        !item.category_cd.toLowerCase().includes(filterCategory.trim().toLowerCase())
+        !item.category_name
+          .toLowerCase()
+          .includes(filterCategory.trim().toLowerCase())
       ) {
         return false;
       }
       if (
         filterSupplier.trim() &&
-        !item.brand_cd.toLowerCase().includes(filterSupplier.trim().toLowerCase())
+        !item.supplier_name
+          .toLowerCase()
+          .includes(filterSupplier.trim().toLowerCase())
       ) {
         return false;
       }
       if (
         filterItemCode.trim() &&
-        !String(item.item_cd).includes(filterItemCode.trim())
+        !item.brand_name.toLowerCase().includes(filterItemCode.trim().toLowerCase())
       ) {
         return false;
       }
       if (
         filterBarCode.trim() &&
-        !item.bar_cd.toLowerCase().includes(filterBarCode.trim().toLowerCase())
+        !item.bar_cd.toLowerCase().includes(filterBarCode.trim().toLowerCase()) &&
+        !item.en.toLowerCase().includes(filterBarCode.trim().toLowerCase())
       ) {
         return false;
       }
@@ -215,8 +232,11 @@ export function VendorProducts() {
       en: '',
       ar: '',
       category_cd: '1',
+      category_name: 'Grocery',
       description: '',
       brand_cd: '1',
+      brand_name: 'SpotLot',
+      supplier_name: 'ABC',
       unit_cd: '5',
       tax_rate: '5',
       unit_price: '1',
@@ -298,31 +318,49 @@ export function VendorProducts() {
               </div>
 
               <div className="aman-items-filter-grid">
-                <input
-                  type="text"
+                <select
                   className="aman-inline-input"
-                  placeholder="Category"
-                  value={filterCategory}
-                  onChange={(e) => setFilterCategory(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="aman-inline-input"
-                  placeholder="Supplier"
-                  value={filterSupplier}
-                  onChange={(e) => setFilterSupplier(e.target.value)}
-                />
-                <input
-                  type="text"
-                  className="aman-inline-input"
-                  placeholder="Item Code"
                   value={filterItemCode}
                   onChange={(e) => setFilterItemCode(e.target.value)}
-                />
+                  aria-label="Filter by brand"
+                >
+                  <option value="">All Brands</option>
+                  {Array.from(new Set(items.map((i) => i.brand_name))).map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="aman-inline-input"
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  aria-label="Filter by category"
+                >
+                  <option value="">All Categories</option>
+                  {Array.from(new Set(items.map((i) => i.category_name))).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="aman-inline-input"
+                  value={filterSupplier}
+                  onChange={(e) => setFilterSupplier(e.target.value)}
+                  aria-label="Filter by supplier"
+                >
+                  <option value="">All Suppliers</option>
+                  {Array.from(new Set(items.map((i) => i.supplier_name))).map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="text"
                   className="aman-inline-input"
-                  placeholder="Bar Code"
+                  placeholder="Title / Bar Code"
                   value={filterBarCode}
                   onChange={(e) => setFilterBarCode(e.target.value)}
                 />
@@ -333,9 +371,9 @@ export function VendorProducts() {
                   <thead>
                     <tr>
                       <th>Title</th>
-                      <th>Brand</th>
                       <th>Category</th>
-                      <th>Price</th>
+                      <th>Brand</th>
+                      <th>Supplier</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -349,9 +387,9 @@ export function VendorProducts() {
                       filteredItems.map((item) => (
                         <tr key={item.item_cd} onClick={() => handleSelectItem(item)}>
                           <td className="aman-items-row__name">{item.en}</td>
-                          <td>{item.brand_cd}</td>
-                          <td>{item.category_cd}</td>
-                          <td>{item.selling_price}</td>
+                          <td>{item.category_name}</td>
+                          <td>{item.brand_name}</td>
+                          <td>{item.supplier_name}</td>
                         </tr>
                       ))
                     )}
