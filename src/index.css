@@ -2095,6 +2095,267 @@ body,
   min-width: 72px;
 }
 
+/* Exact Amanrow Items 50/50 Layout */
+.aman-items-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.aman-items-left-card,
+.aman-items-right-card {
+  padding: 16px;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aman-items-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.aman-plain-icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #3c4043;
+  cursor: pointer;
+}
+
+.aman-plain-icon-btn:hover {
+  background-color: #f1f3f4;
+}
+
+.aman-items-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.aman-items-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e8eaed;
+}
+
+.aman-tabs--compact {
+  margin-top: 0;
+  border-bottom: none;
+  gap: 18px;
+  overflow-x: auto;
+}
+
+.aman-items-empty-msg {
+  padding: 28px 6px;
+  font-size: 13.5px;
+  color: #5f6368;
+}
+
+.aman-info-row__value--rtl {
+  text-align: right;
+  display: block;
+}
+
+.aman-item-mini-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  border: 1px solid #e8eaed;
+  background-color: #f8f9fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #5f6368;
+}
+
+.aman-item-mini-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.aman-items-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aman-item-banner {
+  width: 100%;
+  height: 190px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e8eaed;
+  background-color: #f8f9fa;
+}
+
+.aman-item-banner__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.aman-item-banner__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #5f6368;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.aman-item-title-block {
+  font-size: 16px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.aman-variant-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aman-variant-label {
+  font-size: 13px;
+  color: #5f6368;
+}
+
+.aman-variant-chip {
+  padding: 4px 10px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #202124;
+  background-color: #ffffff;
+}
+
+.aman-add-variant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #dadce0;
+  border-radius: 16px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #3c4043;
+  cursor: pointer;
+}
+
+.aman-qty-card {
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.aman-qty-card__head {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #5f6368;
+  border-bottom: 1px solid #f1f3f4;
+}
+
+.aman-qty-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background-color: #f1f3f4;
+  font-weight: 600;
+  color: #202124;
+}
+
+.aman-store-card {
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aman-store-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  color: #202124;
+}
+
+.aman-store-edit-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  background-color: #f8f9fa;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #3c4043;
+  cursor: pointer;
+}
+
+.aman-store-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aman-store-field__label {
+  font-size: 12px;
+  color: #70757a;
+}
+
+.aman-store-field__val {
+  font-size: 13.5px;
+  color: #202124;
+}
+
+.aman-store-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.aman-store-flag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #202124;
+}
+
+.aman-store-flag__icon {
+  color: #188038;
+}
+
+@media (max-width: 900px) {
+  .aman-items-split {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .aman-split-50 {
     grid-template-columns: 1fr;
