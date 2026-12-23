@@ -27,3 +27,58 @@ create table if not exists public.spotlot_vendors (
 );
 
 alter table public.spotlot_vendors enable row level security;
+
+create table if not exists public.spotlot_item (
+  item_cd serial primary key,
+  global_item_cd integer,
+  en varchar not null,
+  ar varchar not null,
+  category_cd integer not null default 1,
+  brand_cd integer not null default 1,
+  unit_cd integer not null default 5,
+  tax_rate numeric(10, 4) not null default 0,
+  item_status_cd integer not null default 1,
+  bar_cd varchar,
+  image_url text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.spotlot_item enable row level security;
+
+create table if not exists public.spotlot_item_variety (
+  variety_id serial primary key,
+  item_cd integer not null references public.spotlot_item(item_cd) on delete cascade,
+  varieties jsonb not null default '[]'::jsonb,
+  unit_price numeric(12, 4) not null default 0,
+  selling_price numeric(12, 4) not null default 0,
+  max_discount_percent numeric(6, 3) not null default 0
+);
+
+alter table public.spotlot_item_variety enable row level security;
+
+create table if not exists public.spotlot_store (
+  store_id serial primary key,
+  company_cd integer not null default 69,
+  branch_cd integer not null default 2,
+  en varchar not null,
+  ar varchar not null,
+  in_store_sale integer not null default 1,
+  online_order integer not null default 1,
+  delivery_fulfillment integer not null default 1,
+  user_cd integer,
+  created_at timestamptz not null default now()
+);
+
+alter table public.spotlot_store enable row level security;
+
+create table if not exists public.spotlot_item_stock (
+  stock_id serial primary key,
+  item_cd integer not null references public.spotlot_item(item_cd) on delete cascade,
+  variety_id integer references public.spotlot_item_variety(variety_id) on delete set null,
+  branch_cd integer not null default 2,
+  qty numeric(12, 3) not null default 0,
+  store_id integer not null default 1 references public.spotlot_store(store_id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.spotlot_item_stock enable row level security;

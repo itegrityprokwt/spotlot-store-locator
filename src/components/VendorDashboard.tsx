@@ -13,6 +13,7 @@ import {
 import type { AuthUser } from '../types';
 import { UserProfileMenu, type AccountView } from './UserProfileMenu';
 import { VendorBranches } from './VendorBranches';
+import { VendorProducts } from './VendorProducts';
 
 interface VendorDashboardProps {
   authUser: AuthUser | null;
@@ -130,6 +131,8 @@ export function VendorDashboard({
             </div>
           ) : activeNav === 'branches' ? (
             <VendorBranches />
+          ) : activeNav === 'products' ? (
+            <VendorProducts />
           ) : (
             <>
               <div className="vendor-content__header">
