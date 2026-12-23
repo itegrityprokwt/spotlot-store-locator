@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Search,
   FilePlus2,
@@ -9,6 +9,7 @@ import {
   MoreVertical,
   Package,
   Plus,
+  Upload,
 } from 'lucide-react';
 
 interface ProductItem {
@@ -132,6 +133,29 @@ export function VendorProducts() {
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [draft, setDraft] = useState<ProductItem | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeData) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      setDraft((prev) => (prev ? { ...prev, image_url: dataUrl } : prev));
+      setItems((prev) =>
+        prev.map((item) =>
+          item.item_cd === activeData.item_cd
+            ? { ...item, image_url: dataUrl }
+            : item
+        )
+      );
+      setSaveNotice('Item image uploaded.');
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -631,6 +655,13 @@ export function VendorProducts() {
             </div>
           ) : activeTab === 'stores' ? (
             <div className="aman-items-tab-body">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleImageFileChange}
+              />
               <div className="aman-item-banner">
                 {activeData.image_url ? (
                   <img
@@ -644,6 +675,14 @@ export function VendorProducts() {
                     <span>{activeData.en}</span>
                   </div>
                 )}
+                <button
+                  type="button"
+                  className="aman-banner-upload-btn"
+                  onClick={() => imageInputRef.current?.click()}
+                >
+                  <Upload size={14} />
+                  <span>{activeData.image_url ? 'Change image' : 'Upload image'}</span>
+                </button>
               </div>
 
               <div className="aman-item-title-block">{activeData.en}</div>
@@ -736,6 +775,37 @@ export function VendorProducts() {
                   </div>
                 </div>
               </div>
+            </div>
+          ) : activeTab === 'photo' ? (
+            <div className="aman-items-tab-body">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleImageFileChange}
+              />
+              <div className="aman-item-banner">
+                {activeData.image_url ? (
+                  <img
+                    src={activeData.image_url}
+                    alt={activeData.en}
+                    className="aman-item-banner__img"
+                  />
+                ) : (
+                  <div className="aman-item-banner__placeholder">
+                    <Package size={36} strokeWidth={1.5} />
+                    <span>No photo uploaded</span>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="aman-save-addr-btn"
+                onClick={() => imageInputRef.current?.click()}
+              >
+                {activeData.image_url ? 'Change Photo' : 'Upload Photo'}
+              </button>
             </div>
           ) : (
             <div className="aman-items-empty-msg">
