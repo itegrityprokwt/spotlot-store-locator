@@ -244,20 +244,94 @@ export function VendorProducts() {
   const [savingVariant, setSavingVariant] = useState(false);
 
   useEffect(() => {
-    fetch('/api/categories')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.categories) && data.categories.length > 0) {
-          setCategories(data.categories as CategoryRef[]);
+    Promise.all([
+      fetch('/api/categories').then((res) => (res.ok ? res.json() : null)),
+      fetch('/api/variants').then((res) => (res.ok ? res.json() : null)),
+    ])
+      .then(([catData, varData]) => {
+        const loadedVariantNames: VariantNameRef[] =
+          Array.isArray(catData?.variantNames) && catData.variantNames.length > 0
+            ? (catData.variantNames as VariantNameRef[])
+            : DEFAULT_VARIANT_NAMES;
+        const loadedUnits: UnitRef[] =
+          Array.isArray(catData?.units) && catData.units.length > 0
+            ? (catData.units as UnitRef[])
+            : DEFAULT_UNITS;
+
+        if (Array.isArray(catData?.categories) && catData.categories.length > 0) {
+          setCategories(catData.categories as CategoryRef[]);
         }
-        if (Array.isArray(data?.variantNames) && data.variantNames.length > 0) {
-          setVariantNames(data.variantNames as VariantNameRef[]);
+        if (Array.isArray(catData?.variantNames) && catData.variantNames.length > 0) {
+          setVariantNames(loadedVariantNames);
         }
-        if (Array.isArray(data?.variantValues) && data.variantValues.length > 0) {
-          setVariantValues(data.variantValues as VariantValueRef[]);
+        if (Array.isArray(catData?.variantValues) && catData.variantValues.length > 0) {
+          setVariantValues(catData.variantValues as VariantValueRef[]);
         }
-        if (Array.isArray(data?.units) && data.units.length > 0) {
-          setUnits(data.units as UnitRef[]);
+        if (Array.isArray(catData?.units) && catData.units.length > 0) {
+          setUnits(loadedUnits);
+        }
+
+        if (Array.isArray(varData?.varieties) && varData.varieties.length > 0) {
+          const dbVarieties = varData.varieties as {
+            variety_id: number;
+            item_cd: number;
+            varieties: Record<string, string>;
+            unit_price: number;
+            selling_price: number;
+            max_discount_percent: number;
+          }[];
+          const dbStocks = (Array.isArray(varData?.stocks) ? varData.stocks : []) as {
+            variety_id: number;
+            qty: number;
+          }[];
+
+          setItems((prev) =>
+            prev.map((item) => {
+              const matching = dbVarieties.filter(
+                (v) => Number(v.item_cd) === item.item_cd
+              );
+              if (matching.length === 0) return item;
+              const mapped: SavedVariant[] = matching.map((v) => {
+                const entries =
+                  v.varieties && typeof v.varieties === 'object'
+                    ? Object.entries(v.varieties)
+                    : [];
+                const chips: SavedVariantChip[] = entries.map(([label, val]) => {
+                  const vn = loadedVariantNames.find(
+                    (n) => n.en.toLowerCase() === label.toLowerCase()
+                  );
+                  const unitObj = vn?.unit_cd
+                    ? loadedUnits.find((u) => u.unit_cd === vn.unit_cd)
+                    : undefined;
+                  return {
+                    label,
+                    value: String(val),
+                    unit: unitObj?.en || undefined,
+                  };
+                });
+                const stockRow = dbStocks.find(
+                  (s) => Number(s.variety_id) === Number(v.variety_id)
+                );
+                return {
+                  id: Number(v.variety_id),
+                  chips,
+                  displayLabel:
+                    chips
+                      .map((c) => (c.unit ? `${c.value} ${c.unit}` : c.value))
+                      .join(' • ') || 'Variant',
+                  supplierPrice: String(v.unit_price ?? item.unit_price),
+                  sellingPrice: String(v.selling_price ?? item.selling_price),
+                  discountPercent: String(
+                    v.max_discount_percent ?? item.max_discount_percent
+                  ),
+                  qty: Number(stockRow?.qty ?? 0),
+                  storeName: item.store_name || 'test1',
+                  branchName: item.branch_name || 'Head Office',
+                };
+              });
+              return { ...item, savedVariants: mapped };
+            })
+          );
         }
       })
       .catch(() => {
@@ -587,6 +661,12 @@ export function VendorProducts() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           itemCd: activeData.item_cd,
+          itemEn: activeData.en,
+          itemAr: activeData.ar,
+          barCd: activeData.bar_cd,
+          categoryCd: activeData.category_cd,
+          storeName: activeData.store_name,
+          storeNameAr: activeData.store_name_ar,
           varieties: varietiesJson,
           unitPrice: Number(supplierP),
           sellingPrice: Number(sellingP),
@@ -596,14 +676,21 @@ export function VendorProducts() {
           storeId: 1,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.variety?.variety_id) {
-          createdId = Number(data.variety.variety_id);
-        }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSaveNotice(data?.error || 'Failed to save variant to database.');
+        return;
       }
-    } catch {
-      // keep local state update if offline
+      if (data?.variety?.variety_id) {
+        createdId = Number(data.variety.variety_id);
+      }
+    } catch (error) {
+      setSaveNotice(
+        error instanceof Error
+          ? error.message
+          : 'Network error while saving variant.'
+      );
+      return;
     } finally {
       setSavingVariant(false);
     }
