@@ -91,14 +91,27 @@ export function App() {
     setPageMode('vendor');
   }, []);
 
-  const handleSelectAccountView = useCallback((view: AccountView) => {
-    if (view.type === 'my-profile') {
-      setAccountView(null);
-      setPageMode('vendor');
-      return;
-    }
-    setAccountView(view);
-  }, []);
+  const handleSelectAccountView = useCallback(
+    (view: AccountView) => {
+      const isPublicView =
+        view.type === 'signin' ||
+        view.type === 'register' ||
+        (view.type === 'wip' && view.title === 'Language');
+
+      if (!authUser && !isPublicView) {
+        setAccountView({ type: 'signin' });
+        return;
+      }
+
+      if (view.type === 'my-profile') {
+        setAccountView(null);
+        setPageMode('vendor');
+        return;
+      }
+      setAccountView(view);
+    },
+    [authUser]
+  );
 
   const handleLogout = useCallback(() => {
     setAuthUser(null);
@@ -184,7 +197,7 @@ export function App() {
 
   return (
     <div className="app-root">
-      {pageMode === 'vendor' ? (
+      {pageMode === 'vendor' && authUser ? (
         <VendorDashboard
           authUser={authUser}
           shopName={vendorShopName}

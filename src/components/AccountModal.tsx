@@ -311,6 +311,26 @@ export function AccountModal({
               {isSubmitting ? 'Signing In…' : 'Sign In'}
             </button>
 
+            <button
+              type="button"
+              className="account-google-btn"
+              disabled={isSubmitting}
+              onClick={() => {
+                setIdentifier('demo@spotlot.com');
+                setAuthPassword('demo1234');
+                setFeedback(null);
+                onAuthSuccess({
+                  id: 'demo-user',
+                  username: 'demo',
+                  email: 'demo@spotlot.com',
+                  role: 'Vendor',
+                });
+                onClose();
+              }}
+            >
+              <span>Demo User Login (demo@spotlot.com / demo1234)</span>
+            </button>
+
             <p className="account-switch-text">
               Don’t have an account?{' '}
               <button

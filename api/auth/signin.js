@@ -18,6 +18,17 @@ export default async function handler(req, res) {
     }
 
     const normalized = identifier.toLowerCase();
+    if ((normalized === 'demo@spotlot.com' || normalized === 'demo') && password === 'demo1234') {
+      return res.status(200).json({
+        user: {
+          id: 'demo-user',
+          username: 'demo',
+          email: 'demo@spotlot.com',
+          role: 'Vendor',
+        },
+      });
+    }
+
     const queryRes = await supabaseFetch(
       `spotlot_users?or=(email.eq.${encodeURIComponent(normalized)},username.eq.${encodeURIComponent(identifier)})&select=id,username,email,role,password_hash&limit=1`
     );

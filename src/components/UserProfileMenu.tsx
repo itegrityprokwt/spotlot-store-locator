@@ -110,55 +110,59 @@ export function UserProfileMenu({
               </>
             )}
 
-            <button
-              type="button"
-              role="menuitem"
-              className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'my-profile' })}
-            >
-              <User size={16} strokeWidth={1.9} />
-              <span>My Profile</span>
-            </button>
+            {authUser && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'my-profile' })}
+                >
+                  <User size={16} strokeWidth={1.9} />
+                  <span>My Profile</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'wip', title: 'My Orders' })}
-            >
-              <Store size={16} strokeWidth={1.9} />
-              <span>My Orders</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'wip', title: 'My Orders' })}
+                >
+                  <Store size={16} strokeWidth={1.9} />
+                  <span>My Orders</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'change-login-name' })}
-            >
-              <AtSign size={16} strokeWidth={1.9} />
-              <span>Change Login Name</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'change-login-name' })}
+                >
+                  <AtSign size={16} strokeWidth={1.9} />
+                  <span>Change Login Name</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'change-password' })}
-            >
-              <KeyRound size={16} strokeWidth={1.9} />
-              <span>Change Password</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'change-password' })}
+                >
+                  <KeyRound size={16} strokeWidth={1.9} />
+                  <span>Change Password</span>
+                </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="profile-dropdown__item"
-              onClick={() => handleItemClick({ type: 'register-vendor' })}
-            >
-              <Store size={16} strokeWidth={1.9} />
-              <span>Register as Vendor</span>
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="profile-dropdown__item"
+                  onClick={() => handleItemClick({ type: 'register-vendor' })}
+                >
+                  <Store size={16} strokeWidth={1.9} />
+                  <span>Register as Vendor</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
