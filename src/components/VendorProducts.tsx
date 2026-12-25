@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   FilePlus2,
@@ -12,11 +12,28 @@ import {
   Upload,
 } from 'lucide-react';
 
+interface CategoryRef {
+  id: number;
+  parent_id: number | null;
+  en: string;
+  ar: string;
+  approved: number;
+}
+
+const DEFAULT_CATEGORIES: CategoryRef[] = [
+  { id: 1, parent_id: null, en: 'Drinks', ar: 'شرب', approved: 1 },
+  { id: 2, parent_id: 1, en: 'Coka-cola', ar: 'كوكا كولا', approved: 1 },
+  { id: 3, parent_id: 1, en: 'Pipsi cola', ar: 'بيبسي كولا', approved: 1 },
+  { id: 4, parent_id: null, en: 'test', ar: 'test', approved: 0 },
+  { id: 5, parent_id: 4, en: 'Test', ar: 'test', approved: 0 },
+];
+
 interface ProductItem {
   item_cd: number;
   bar_cd: string;
   en: string;
   ar: string;
+  parent_category_id: string;
   category_cd: string;
   category_name: string;
   description: string;
@@ -47,8 +64,9 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     bar_cd: '8546',
     en: 'Test Product',
     ar: 'منتج تجريبي',
-    category_cd: '1',
-    category_name: 'Grocery',
+    parent_category_id: '4',
+    category_cd: '5',
+    category_name: 'Test',
     description: 'test',
     brand_cd: '1',
     brand_name: 'test700',
@@ -75,8 +93,9 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     bar_cd: '89010588',
     en: 'KitKat',
     ar: 'كيت كات',
-    category_cd: '1',
-    category_name: 'Snacks',
+    parent_category_id: '1',
+    category_cd: '2',
+    category_name: 'Coka-cola',
     description: 'KitKat Chocolate',
     brand_cd: '1',
     brand_name: 'Nestlé',
@@ -103,8 +122,9 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     bar_cd: '89014910',
     en: 'Lays',
     ar: 'ليز',
-    category_cd: '1',
-    category_name: 'Snacks',
+    parent_category_id: '1',
+    category_cd: '3',
+    category_name: 'Pipsi cola',
     description: 'Lays Classic Chips',
     brand_cd: '1',
     brand_name: 'PepsiCo',
@@ -132,8 +152,27 @@ type RightTab = 'stores' | 'store' | 'specifications' | 'offers' | 'photo';
 
 export function VendorProducts() {
   const [items, setItems] = useState<ProductItem[]>(INITIAL_PRODUCTS);
+  const [categories, setCategories] = useState<CategoryRef[]>(DEFAULT_CATEGORIES);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<RightTab>('stores');
+
+  useEffect(() => {
+    fetch('/api/categories')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.categories) && data.categories.length > 0) {
+          setCategories(data.categories as CategoryRef[]);
+        }
+      })
+      .catch(() => {
+        // keep DEFAULT_CATEGORIES fallback
+      });
+  }, []);
+
+  const parentCategories = useMemo(
+    () => categories.filter((c) => c.parent_id === null),
+    [categories]
+  );
 
   // 2x2 search filters
   const [filterCategory, setFilterCategory] = useState('');
@@ -231,8 +270,9 @@ export function VendorProducts() {
       bar_cd: '',
       en: '',
       ar: '',
-      category_cd: '1',
-      category_name: 'Grocery',
+      parent_category_id: '1',
+      category_cd: '2',
+      category_name: 'Coka-cola',
       description: '',
       brand_cd: '1',
       brand_name: 'SpotLot',
@@ -284,6 +324,21 @@ export function VendorProducts() {
   };
 
   const activeData = draft || currentItem;
+
+  const subCategories = useMemo(() => {
+    if (!activeData?.parent_category_id) return [];
+    const parentNum = Number(activeData.parent_category_id);
+    return categories.filter((c) => c.parent_id === parentNum);
+  }, [categories, activeData?.parent_category_id]);
+
+  const getCategoryDisplay = (item: ProductItem) => {
+    const parent = categories.find((c) => String(c.id) === item.parent_category_id);
+    const sub = categories.find((c) => String(c.id) === item.category_cd);
+    if (parent && sub && sub.id !== parent.id) {
+      return `${parent.en} / ${sub.en}`;
+    }
+    return sub?.en || parent?.en || item.category_name || item.category_cd;
+  };
 
   return (
     <div className="aman-page">
@@ -506,7 +561,75 @@ export function VendorProducts() {
 
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Category</span>
-                  <span className="aman-info-row__value">{activeData.category_cd}</span>
+                  {isEditing ? (
+                    <div className="aman-category-pair">
+                      <select
+                        className="aman-inline-input"
+                        aria-label="Category"
+                        value={activeData.parent_category_id}
+                        onChange={(e) => {
+                          const nextParentId = e.target.value;
+                          const matchingSubs = categories.filter(
+                            (c) => String(c.parent_id) === nextParentId
+                          );
+                          const firstSub = matchingSubs[0];
+                          const parentObj = categories.find(
+                            (c) => String(c.id) === nextParentId
+                          );
+                          setDraft((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  parent_category_id: nextParentId,
+                                  category_cd: firstSub ? String(firstSub.id) : nextParentId,
+                                  category_name:
+                                    firstSub?.en || parentObj?.en || prev.category_name,
+                                }
+                              : prev
+                          );
+                        }}
+                      >
+                        <option value="">Select</option>
+                        {parentCategories.map((cat) => (
+                          <option key={cat.id} value={String(cat.id)}>
+                            {cat.en}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        className="aman-inline-input"
+                        aria-label="Sub category"
+                        value={activeData.category_cd}
+                        onChange={(e) => {
+                          const nextSubId = e.target.value;
+                          const subObj = categories.find(
+                            (c) => String(c.id) === nextSubId
+                          );
+                          setDraft((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  category_cd: nextSubId,
+                                  category_name: subObj?.en || prev.category_name,
+                                }
+                              : prev
+                          );
+                        }}
+                      >
+                        <option value="">Select sub category</option>
+                        {subCategories.map((sub) => (
+                          <option key={sub.id} value={String(sub.id)}>
+                            {sub.en}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <span className="aman-info-row__value">
+                      {getCategoryDisplay(activeData)}
+                    </span>
+                  )}
                 </div>
 
                 <div className="aman-info-row">

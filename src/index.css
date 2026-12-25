@@ -2142,6 +2142,12 @@ body,
   gap: 10px;
 }
 
+.aman-category-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .aman-items-tabs-bar {
   display: flex;
   align-items: center;

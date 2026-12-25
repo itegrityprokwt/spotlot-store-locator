@@ -82,3 +82,29 @@ create table if not exists public.spotlot_item_stock (
 );
 
 alter table public.spotlot_item_stock enable row level security;
+
+create table if not exists public.spotlot_category_ref (
+  id serial primary key,
+  parent_id integer references public.spotlot_category_ref(id) on delete cascade,
+  en varchar not null,
+  ar varchar not null,
+  variant_one_name integer,
+  variant_two_name integer,
+  unit_cd integer,
+  image_ratio integer,
+  approved integer not null default 1
+);
+
+alter table public.spotlot_category_ref enable row level security;
+
+insert into public.spotlot_category_ref (id, parent_id, en, ar, variant_one_name, variant_two_name, unit_cd, image_ratio, approved)
+values
+  (1, null, 'Drinks', 'شرب', 4, 3, 6, null, 1),
+  (2, 1, 'Coka-cola', 'كوكا كولا', 3, 4, 6, 2, 1),
+  (3, 1, 'Pipsi cola', 'بيبسي كولا', 3, 4, 6, 2, 1),
+  (4, null, 'test', 'test', 3, 4, 6, 1, 0),
+  (5, 4, 'Test', 'test', 3, 4, 6, 2, 0)
+on conflict (id) do nothing;
+
+select setval(pg_get_serial_sequence('public.spotlot_category_ref', 'id'), coalesce(max(id), 1))
+from public.spotlot_category_ref;
