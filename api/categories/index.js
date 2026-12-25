@@ -1,26 +1,85 @@
-import { supabaseFetch } from '../_lib/auth.js';
+import { parseJsonBody, supabaseFetch } from '../_lib/auth.js';
 
 export default async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method Not Allowed' });
-  }
+  if (req.method === 'GET') {
+    try {
+      const [catRes, varRes, unitRes] = await Promise.all([
+        supabaseFetch('spotlot_category_ref?select=id,parent_id,en,ar,approved&order=id.asc'),
+        supabaseFetch(
+          'spotlot_variant_name_ref?select=variant_name_cd,variant_name,en,ar,unit_cd&order=variant_name_cd.asc'
+        ),
+        supabaseFetch('spotlot_unit_ref?select=unit_cd,en,ar&order=unit_cd.asc'),
+      ]);
 
-  try {
-    const queryRes = await supabaseFetch(
-      'spotlot_category_ref?select=id,parent_id,en,ar,approved&order=id.asc'
-    );
+      if (!catRes.ok) {
+        const errText = await catRes.text();
+        return res.status(502).json({ error: `Supabase error: ${errText}` });
+      }
 
-    if (!queryRes.ok) {
-      const errText = await queryRes.text();
-      return res.status(502).json({ error: `Supabase error: ${errText}` });
+      const categories = await catRes.json();
+      const variantNames = varRes.ok ? await varRes.json() : [];
+      const units = unitRes.ok ? await unitRes.json() : [];
+
+      return res.status(200).json({
+        categories: Array.isArray(categories) ? categories : [],
+        variantNames: Array.isArray(variantNames) ? variantNames : [],
+        units: Array.isArray(units) ? units : [],
+      });
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Internal server error',
+      });
     }
-
-    const categories = await queryRes.json();
-    return res.status(200).json({ categories: Array.isArray(categories) ? categories : [] });
-  } catch (error) {
-    return res.status(500).json({
-      error: error instanceof Error ? error.message : 'Internal server error',
-    });
   }
+
+  if (req.method === 'POST') {
+    try {
+      const body = parseJsonBody(req);
+      const en = String(body.en || '').trim();
+      const ar = String(body.ar || en).trim();
+      const parentId = body.parentId ? Number(body.parentId) : null;
+      const variantOneName = body.variantOneName ? Number(body.variantOneName) : null;
+      const variantTwoName = body.variantTwoName ? Number(body.variantTwoName) : null;
+      const unitCd = body.unitCd ? Number(body.unitCd) : null;
+      const imageRatio = body.imageRatio ? Number(body.imageRatio) : null;
+
+      if (!en) {
+        return res.status(400).json({ error: 'New Category name is required.' });
+      }
+
+      const insertRes = await supabaseFetch('spotlot_category_ref', {
+        method: 'POST',
+        headers: {
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          parent_id: parentId,
+          en,
+          ar,
+          variant_one_name: variantOneName,
+          variant_two_name: variantTwoName,
+          unit_cd: unitCd,
+          image_ratio: imageRatio,
+          approved: 1,
+        }),
+      });
+
+      if (!insertRes.ok) {
+        const errText = await insertRes.text();
+        return res.status(502).json({ error: `Failed to create category: ${errText}` });
+      }
+
+      const inserted = await insertRes.json();
+      const category = Array.isArray(inserted) ? inserted[0] : inserted;
+
+      return res.status(201).json({ category });
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Internal server error',
+      });
+    }
+  }
+
+  res.setHeader('Allow', 'GET, POST');
+  return res.status(405).json({ error: 'Method Not Allowed' });
 }

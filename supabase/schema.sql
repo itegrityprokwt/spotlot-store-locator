@@ -108,3 +108,43 @@ on conflict (id) do nothing;
 
 select setval(pg_get_serial_sequence('public.spotlot_category_ref', 'id'), coalesce(max(id), 1))
 from public.spotlot_category_ref;
+
+create table if not exists public.spotlot_unit_ref (
+  unit_cd serial primary key,
+  en varchar not null,
+  ar varchar not null
+);
+
+alter table public.spotlot_unit_ref enable row level security;
+
+insert into public.spotlot_unit_ref (unit_cd, en, ar)
+values
+  (4, 'piece', 'حبة'),
+  (5, 'Meter', 'متر'),
+  (6, 'Milliliters', 'مليلتر'),
+  (7, 'Liter', 'لتر')
+on conflict (unit_cd) do nothing;
+
+select setval(pg_get_serial_sequence('public.spotlot_unit_ref', 'unit_cd'), coalesce(max(unit_cd), 1))
+from public.spotlot_unit_ref;
+
+create table if not exists public.spotlot_variant_name_ref (
+  variant_name_cd serial primary key,
+  variant_name varchar not null,
+  en varchar not null,
+  ar varchar not null,
+  unit_cd integer references public.spotlot_unit_ref(unit_cd) on delete set null
+);
+
+alter table public.spotlot_variant_name_ref enable row level security;
+
+insert into public.spotlot_variant_name_ref (variant_name_cd, variant_name, en, ar, unit_cd)
+values
+  (1, 'Fabric color', 'Color', 'اللون', null),
+  (2, 'Fabric width', 'Width', 'العرض', 5),
+  (3, 'drinks Package type', 'Packaging Type', 'نوع العبوة', null),
+  (4, 'Drink volume', 'Volume', 'الحجم', 6)
+on conflict (variant_name_cd) do nothing;
+
+select setval(pg_get_serial_sequence('public.spotlot_variant_name_ref', 'variant_name_cd'), coalesce(max(variant_name_cd), 1))
+from public.spotlot_variant_name_ref;
