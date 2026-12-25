@@ -8,7 +8,6 @@ import {
   Check,
   MoreVertical,
   Package,
-  Plus,
   Upload,
 } from 'lucide-react';
 
@@ -17,6 +16,8 @@ interface CategoryRef {
   parent_id: number | null;
   en: string;
   ar: string;
+  variant_one_name?: number | null;
+  variant_two_name?: number | null;
   approved: number;
 }
 
@@ -28,16 +29,41 @@ interface VariantNameRef {
   unit_cd: number | null;
 }
 
+interface VariantValueRef {
+  variant_cd: number;
+  en: string;
+  ar: string;
+  variant_name_cd: number;
+}
+
 interface UnitRef {
   unit_cd: number;
   en: string;
   ar: string;
 }
 
+interface SavedVariantChip {
+  label: string;
+  value: string;
+  unit?: string;
+}
+
+interface SavedVariant {
+  id: number;
+  chips: SavedVariantChip[];
+  displayLabel: string;
+  supplierPrice: string;
+  sellingPrice: string;
+  discountPercent: string;
+  qty: number;
+  storeName: string;
+  branchName: string;
+}
+
 const DEFAULT_CATEGORIES: CategoryRef[] = [
-  { id: 1, parent_id: null, en: 'Drinks', ar: 'شرب', approved: 1 },
-  { id: 2, parent_id: 1, en: 'Coka-cola', ar: 'كوكا كولا', approved: 1 },
-  { id: 3, parent_id: 1, en: 'Pipsi cola', ar: 'بيبسي كولا', approved: 1 },
+  { id: 1, parent_id: null, en: 'Drinks', ar: 'شرب', variant_one_name: 4, variant_two_name: 3, approved: 1 },
+  { id: 2, parent_id: 1, en: 'Coka-cola', ar: 'كوكا كولا', variant_one_name: 4, variant_two_name: 3, approved: 1 },
+  { id: 3, parent_id: 1, en: 'Pipsi cola', ar: 'بيبسي كولا', variant_one_name: 4, variant_two_name: 3, approved: 1 },
   { id: 4, parent_id: null, en: 'test', ar: 'test', approved: 0 },
   { id: 5, parent_id: 4, en: 'Test', ar: 'test', approved: 0 },
 ];
@@ -47,6 +73,16 @@ const DEFAULT_VARIANT_NAMES: VariantNameRef[] = [
   { variant_name_cd: 2, variant_name: 'Fabric width', en: 'Width', ar: 'العرض', unit_cd: 5 },
   { variant_name_cd: 3, variant_name: 'drinks Package type', en: 'Packaging Type', ar: 'نوع العبوة', unit_cd: null },
   { variant_name_cd: 4, variant_name: 'Drink volume', en: 'Volume', ar: 'الحجم', unit_cd: 6 },
+];
+
+const DEFAULT_VARIANT_VALUES: VariantValueRef[] = [
+  { variant_cd: 2, en: 'Red', ar: 'أحمر', variant_name_cd: 1 },
+  { variant_cd: 3, en: '90', ar: '90', variant_name_cd: 2 },
+  { variant_cd: 4, en: 'Glass Bottle', ar: 'عبوة زجاجية', variant_name_cd: 3 },
+  { variant_cd: 5, en: 'Plastic Bottle', ar: 'عبوة بلاستيكية', variant_name_cd: 3 },
+  { variant_cd: 6, en: '100', ar: '100', variant_name_cd: 2 },
+  { variant_cd: 7, en: '250', ar: '250', variant_name_cd: 4 },
+  { variant_cd: 8, en: '330', ar: '330', variant_name_cd: 4 },
 ];
 
 const DEFAULT_UNITS: UnitRef[] = [
@@ -84,6 +120,7 @@ interface ProductItem {
   in_store_sale: boolean;
   online_order: boolean;
   delivery_fulfillment: boolean;
+  savedVariants?: SavedVariant[];
 }
 
 const INITIAL_PRODUCTS: ProductItem[] = [
@@ -183,6 +220,8 @@ export function VendorProducts() {
   const [categories, setCategories] = useState<CategoryRef[]>(DEFAULT_CATEGORIES);
   const [variantNames, setVariantNames] =
     useState<VariantNameRef[]>(DEFAULT_VARIANT_NAMES);
+  const [variantValues, setVariantValues] =
+    useState<VariantValueRef[]>(DEFAULT_VARIANT_VALUES);
   const [units, setUnits] = useState<UnitRef[]>(DEFAULT_UNITS);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<RightTab>('stores');
@@ -195,6 +234,15 @@ export function VendorProducts() {
   const [newCategoryUnit, setNewCategoryUnit] = useState('');
   const [newImageRatio, setNewImageRatio] = useState('');
 
+  // New Variant form state
+  const [variantOneVal, setVariantOneVal] = useState('');
+  const [variantTwoVal, setVariantTwoVal] = useState('');
+  const [variantSupplierPrice, setVariantSupplierPrice] = useState('');
+  const [variantSellingPrice, setVariantSellingPrice] = useState('');
+  const [variantDiscount, setVariantDiscount] = useState('');
+  const [variantQty, setVariantQty] = useState('');
+  const [savingVariant, setSavingVariant] = useState(false);
+
   useEffect(() => {
     fetch('/api/categories')
       .then((res) => (res.ok ? res.json() : null))
@@ -204,6 +252,9 @@ export function VendorProducts() {
         }
         if (Array.isArray(data?.variantNames) && data.variantNames.length > 0) {
           setVariantNames(data.variantNames as VariantNameRef[]);
+        }
+        if (Array.isArray(data?.variantValues) && data.variantValues.length > 0) {
+          setVariantValues(data.variantValues as VariantValueRef[]);
         }
         if (Array.isArray(data?.units) && data.units.length > 0) {
           setUnits(data.units as UnitRef[]);
@@ -297,6 +348,12 @@ export function VendorProducts() {
     setIsEditing(false);
     setIsAddingNew(false);
     setSaveNotice(null);
+    setVariantOneVal('');
+    setVariantTwoVal('');
+    setVariantSupplierPrice(item.unit_price || '');
+    setVariantSellingPrice(item.selling_price || '');
+    setVariantDiscount(item.max_discount_percent || '');
+    setVariantQty('');
   };
 
   const handleBackToList = () => {
@@ -440,6 +497,145 @@ export function VendorProducts() {
     const parentNum = Number(activeData.parent_category_id);
     return categories.filter((c) => c.parent_id === parentNum);
   }, [categories, activeData?.parent_category_id]);
+
+  const activeVariantDefs = useMemo(() => {
+    if (!activeData) return [];
+    const subCat = categories.find((c) => String(c.id) === activeData.category_cd);
+    const parentCat = categories.find(
+      (c) => String(c.id) === activeData.parent_category_id
+    );
+    const v1Id = subCat?.variant_one_name ?? parentCat?.variant_one_name ?? 4;
+    const v2Id = subCat?.variant_two_name ?? parentCat?.variant_two_name ?? 3;
+
+    const slots: {
+      slot: 1 | 2;
+      variantName: VariantNameRef;
+      unitEn: string;
+      options: VariantValueRef[];
+    }[] = [];
+
+    const addSlot = (slot: 1 | 2, vId: number | null | undefined) => {
+      if (!vId) return;
+      const vn = variantNames.find((v) => v.variant_name_cd === vId);
+      if (!vn) return;
+      const unitObj = vn.unit_cd
+        ? units.find((u) => u.unit_cd === vn.unit_cd)
+        : undefined;
+      const opts = variantValues.filter((vv) => vv.variant_name_cd === vId);
+      slots.push({
+        slot,
+        variantName: vn,
+        unitEn: unitObj?.en || '',
+        options: opts,
+      });
+    };
+
+    addSlot(1, v1Id);
+    if (v2Id && v2Id !== v1Id) {
+      addSlot(2, v2Id);
+    }
+    return slots;
+  }, [activeData, categories, variantNames, variantValues, units]);
+
+  const handleSaveVariant = async () => {
+    if (!activeData) return;
+    const chips: SavedVariantChip[] = [];
+    const varietiesJson: Record<string, string> = {};
+
+    const slot1 = activeVariantDefs.find((s) => s.slot === 1);
+    const slot2 = activeVariantDefs.find((s) => s.slot === 2);
+
+    if (slot1 && variantOneVal) {
+      const opt = slot1.options.find((o) => String(o.variant_cd) === variantOneVal);
+      if (opt) {
+        chips.push({
+          label: slot1.variantName.en,
+          value: opt.en,
+          unit: slot1.unitEn || undefined,
+        });
+        varietiesJson[slot1.variantName.en] = opt.en;
+      }
+    }
+
+    if (slot2 && variantTwoVal) {
+      const opt = slot2.options.find((o) => String(o.variant_cd) === variantTwoVal);
+      if (opt) {
+        chips.push({
+          label: slot2.variantName.en,
+          value: opt.en,
+          unit: slot2.unitEn || undefined,
+        });
+        varietiesJson[slot2.variantName.en] = opt.en;
+      }
+    }
+
+    if (chips.length === 0) {
+      setSaveNotice('Please select at least one variant option.');
+      return;
+    }
+
+    const qtyNum = Number(variantQty || 0);
+    const supplierP = variantSupplierPrice || activeData.unit_price || '0';
+    const sellingP = variantSellingPrice || activeData.selling_price || '0';
+    const discountP = variantDiscount || activeData.max_discount_percent || '0';
+
+    setSavingVariant(true);
+    let createdId = Date.now();
+    try {
+      const res = await fetch('/api/variants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          itemCd: activeData.item_cd,
+          varieties: varietiesJson,
+          unitPrice: Number(supplierP),
+          sellingPrice: Number(sellingP),
+          maxDiscountPercent: Number(discountP),
+          qty: qtyNum,
+          branchCd: 1,
+          storeId: 1,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.variety?.variety_id) {
+          createdId = Number(data.variety.variety_id);
+        }
+      }
+    } catch {
+      // keep local state update if offline
+    } finally {
+      setSavingVariant(false);
+    }
+
+    const newSaved: SavedVariant = {
+      id: createdId,
+      chips,
+      displayLabel: chips
+        .map((c) => (c.unit ? `${c.value} ${c.unit}` : c.value))
+        .join(' • '),
+      supplierPrice: supplierP,
+      sellingPrice: sellingP,
+      discountPercent: discountP,
+      qty: qtyNum,
+      storeName: activeData.store_name || 'test1',
+      branchName: activeData.branch_name || 'Head Office',
+    };
+
+    const nextSavedList = [...(activeData.savedVariants || []), newSaved];
+    setItems((prev) =>
+      prev.map((item) =>
+        item.item_cd === activeData.item_cd
+          ? { ...item, savedVariants: nextSavedList }
+          : item
+      )
+    );
+    setDraft((prev) => (prev ? { ...prev, savedVariants: nextSavedList } : prev));
+    setVariantOneVal('');
+    setVariantTwoVal('');
+    setVariantQty('');
+    setSaveNotice('Variant saved.');
+  };
 
   const getCategoryDisplay = (item: ProductItem) => {
     const parent = categories.find((c) => String(c.id) === item.parent_category_id);
@@ -1110,44 +1306,165 @@ export function VendorProducts() {
 
               <div className="aman-item-title-block">{activeData.en}</div>
 
-              <div className="aman-variant-row">
-                <span className="aman-variant-label">{activeData.variant_label}</span>
-                <span className="aman-variant-chip">{activeData.variant_value}</span>
-              </div>
+              {(activeData.savedVariants || []).length > 0 && (
+                <div className="aman-saved-variants-chips">
+                  {(activeData.savedVariants || []).map((sv) =>
+                    sv.chips.map((chip, idx) => (
+                      <div key={`${sv.id}-${idx}`} className="aman-variant-row">
+                        <span className="aman-variant-label">{chip.label}</span>
+                        <span className="aman-variant-chip">
+                          {chip.value.toUpperCase()}
+                          {chip.unit ? ` ${chip.unit.toUpperCase()}` : ''}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
 
-              <div>
-                <button
-                  type="button"
-                  className="aman-add-variant-btn"
-                  title="Dummy placeholder"
-                >
-                  <Plus size={14} />
-                  <span>Add variant</span>
-                </button>
+              <div className="aman-new-variant-card">
+                <div className="aman-new-variant-card__title">New variant</div>
+
+                {activeVariantDefs.map((slotDef) => {
+                  const val = slotDef.slot === 1 ? variantOneVal : variantTwoVal;
+                  const setVal =
+                    slotDef.slot === 1 ? setVariantOneVal : setVariantTwoVal;
+                  return (
+                    <div key={slotDef.slot} className="aman-variant-select-row">
+                      <span className="aman-variant-select-row__label">
+                        {slotDef.variantName.en}
+                      </span>
+                      <div className="aman-variant-select-row__control">
+                        <select
+                          className="aman-inline-input"
+                          aria-label={slotDef.variantName.en}
+                          value={val}
+                          onChange={(e) => setVal(e.target.value)}
+                        >
+                          <option value="">Select</option>
+                          {slotDef.options.map((opt) => (
+                            <option key={opt.variant_cd} value={String(opt.variant_cd)}>
+                              {opt.en}
+                            </option>
+                          ))}
+                        </select>
+                        {slotDef.unitEn && (
+                          <span className="aman-variant-unit-tag">
+                            {slotDef.unitEn}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                <div className="aman-variant-price-grid">
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Supplier Price
+                    </label>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      value={variantSupplierPrice}
+                      onChange={(e) => setVariantSupplierPrice(e.target.value)}
+                      placeholder={activeData.unit_price || '0'}
+                    />
+                  </div>
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Selling price
+                    </label>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      value={variantSellingPrice}
+                      onChange={(e) => setVariantSellingPrice(e.target.value)}
+                      placeholder={activeData.selling_price || '0'}
+                    />
+                  </div>
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Discount %
+                    </label>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      value={variantDiscount}
+                      onChange={(e) => setVariantDiscount(e.target.value)}
+                      placeholder={activeData.max_discount_percent || '0'}
+                    />
+                  </div>
+                </div>
+
+                <div className="aman-variant-field">
+                  <label className="aman-variant-field__label">
+                    Qty (Head Office)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="aman-inline-input"
+                    value={variantQty}
+                    onChange={(e) => setVariantQty(e.target.value)}
+                    placeholder="0"
+                  />
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    className="aman-save-variant-btn"
+                    onClick={handleSaveVariant}
+                    disabled={savingVariant}
+                  >
+                    {savingVariant ? 'Saving...' : 'Save variant'}
+                  </button>
+                </div>
               </div>
 
               <div className="aman-qty-card">
                 <div className="aman-qty-card__head">
-                  Total Qty • All variants: <strong>{activeData.qty}</strong>
+                  Total Qty • All variants:{' '}
+                  <strong>
+                    {(activeData.savedVariants || []).reduce(
+                      (sum, v) => sum + v.qty,
+                      0
+                    )}
+                  </strong>
                 </div>
                 <table className="aman-items-table">
                   <thead>
                     <tr>
-                      <th>Size</th>
+                      <th>Variant</th>
                       <th>Store • Branch</th>
                       <th>Qty</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td>{activeData.variant_value}</td>
-                      <td>
-                        {activeData.store_name} • {activeData.branch_name}
-                      </td>
-                      <td>
-                        <span className="aman-qty-pill">{activeData.qty}</span>
-                      </td>
-                    </tr>
+                    {(activeData.savedVariants || []).length > 0 ? (
+                      (activeData.savedVariants || []).map((sv) => (
+                        <tr key={sv.id}>
+                          <td>{sv.displayLabel}</td>
+                          <td>
+                            {sv.storeName} • {sv.branchName}
+                          </td>
+                          <td>
+                            <span className="aman-qty-pill">{sv.qty}</span>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td>Standard</td>
+                        <td>
+                          {activeData.store_name} • {activeData.branch_name}
+                        </td>
+                        <td>
+                          <span className="aman-qty-pill">0</span>
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>

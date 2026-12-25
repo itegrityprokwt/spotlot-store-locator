@@ -2569,3 +2569,96 @@ body,
     border-radius: 8px;
   }
 }
+
+
+.aman-saved-variants-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aman-new-variant-card {
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aman-new-variant-card__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #202124;
+}
+
+.aman-variant-select-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.aman-variant-select-row__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #202124;
+  min-width: 130px;
+}
+
+.aman-variant-select-row__control {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aman-variant-unit-tag {
+  font-size: 12px;
+  color: #5f6368;
+  white-space: nowrap;
+}
+
+.aman-variant-price-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aman-variant-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aman-variant-field__label {
+  font-size: 11.5px;
+  color: #5f6368;
+}
+
+.aman-save-variant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #1a73e8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.aman-save-variant-btn:hover {
+  background-color: #1557b0;
+}
+
+.aman-save-variant-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

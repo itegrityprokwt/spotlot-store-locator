@@ -148,3 +148,26 @@ on conflict (variant_name_cd) do nothing;
 
 select setval(pg_get_serial_sequence('public.spotlot_variant_name_ref', 'variant_name_cd'), coalesce(max(variant_name_cd), 1))
 from public.spotlot_variant_name_ref;
+
+create table if not exists public.spotlot_variant_ref (
+  variant_cd serial primary key,
+  en varchar not null,
+  ar varchar not null,
+  variant_name_cd integer references public.spotlot_variant_name_ref(variant_name_cd) on delete cascade
+);
+
+alter table public.spotlot_variant_ref enable row level security;
+
+insert into public.spotlot_variant_ref (variant_cd, en, ar, variant_name_cd)
+values
+  (2, 'Red', 'أحمر', 1),
+  (3, '90', '90', 2),
+  (4, 'Glass Bottle', 'عبوة زجاجية', 3),
+  (5, 'Plastic Bottle', 'عبوة بلاستيكية', 3),
+  (6, '100', '100', 2),
+  (7, '250', '250', 4),
+  (8, '330', '330', 4)
+on conflict (variant_cd) do nothing;
+
+select setval(pg_get_serial_sequence('public.spotlot_variant_ref', 'variant_cd'), coalesce(max(variant_cd), 1))
+from public.spotlot_variant_ref;
