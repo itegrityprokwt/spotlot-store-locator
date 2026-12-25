@@ -564,7 +564,8 @@ export function VendorProducts() {
     setIsEditing(false);
   };
 
-  const activeData = draft || currentItem;
+  const activeData =
+    isEditing || isAddingNew ? draft || currentItem : currentItem;
 
   const subCategories = useMemo(() => {
     if (!activeData?.parent_category_id) return [];
