@@ -1394,21 +1394,37 @@ export function VendorProducts() {
 
               <div className="aman-item-title-block">{activeData.en}</div>
 
-              {(activeData.savedVariants || []).length > 0 && (
-                <div className="aman-saved-variants-chips">
-                  {(activeData.savedVariants || []).map((sv) =>
-                    sv.chips.map((chip, idx) => (
-                      <div key={`${sv.id}-${idx}`} className="aman-variant-row">
-                        <span className="aman-variant-label">{chip.label}</span>
-                        <span className="aman-variant-chip">
-                          {chip.value.toUpperCase()}
-                          {chip.unit ? ` ${chip.unit.toUpperCase()}` : ''}
-                        </span>
+              {(activeData.savedVariants || []).length > 0 && (() => {
+                const grouped = new Map<string, string[]>();
+                for (const sv of activeData.savedVariants || []) {
+                  for (const chip of sv.chips) {
+                    const formatted = `${chip.value.toUpperCase()}${
+                      chip.unit ? ` ${chip.unit.toUpperCase()}` : ''
+                    }`;
+                    const list = grouped.get(chip.label) || [];
+                    if (!list.includes(formatted)) {
+                      list.push(formatted);
+                    }
+                    grouped.set(chip.label, list);
+                  }
+                }
+                return (
+                  <div className="aman-saved-variants-chips">
+                    {Array.from(grouped.entries()).map(([label, values]) => (
+                      <div key={label} className="aman-variant-row">
+                        <span className="aman-variant-label">{label}</span>
+                        <div className="aman-variant-chips-group">
+                          {values.map((val) => (
+                            <span key={val} className="aman-variant-chip">
+                              {val}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    ))
-                  )}
-                </div>
-              )}
+                    ))}
+                  </div>
+                );
+              })()}
 
               <div className="aman-new-variant-card">
                 <div className="aman-new-variant-card__title">New variant</div>

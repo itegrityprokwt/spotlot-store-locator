@@ -2260,18 +2260,28 @@ body,
 .aman-variant-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .aman-variant-label {
+  min-width: 115px;
   font-size: 13px;
-  color: #5f6368;
+  font-weight: 600;
+  color: #202124;
+  flex-shrink: 0;
+}
+
+.aman-variant-chips-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .aman-variant-chip {
-  padding: 4px 10px;
+  padding: 5px 12px;
   border: 1px solid #dadce0;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   color: #202124;
