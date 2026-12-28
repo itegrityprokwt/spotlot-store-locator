@@ -50,8 +50,48 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     try {
       const body = parseJsonBody(req);
+      const entity = String(body.entity || 'category');
       const en = String(body.en || '').trim();
       const ar = String(body.ar || en).trim();
+
+      if (entity === 'brand') {
+        if (!en) {
+          return res.status(400).json({ error: 'New Brand name is required.' });
+        }
+        const insertRes = await supabaseFetch('brand_ref', {
+          schema: 'inv',
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ en, ar }),
+        });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          return res.status(502).json({ error: `Failed to create brand: ${errText}` });
+        }
+        const inserted = await insertRes.json();
+        const brand = Array.isArray(inserted) ? inserted[0] : inserted;
+        return res.status(201).json({ brand });
+      }
+
+      if (entity === 'unit') {
+        if (!en) {
+          return res.status(400).json({ error: 'New Unit name is required.' });
+        }
+        const insertRes = await supabaseFetch('unit_ref', {
+          schema: 'inv',
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ en, ar }),
+        });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          return res.status(502).json({ error: `Failed to create unit: ${errText}` });
+        }
+        const inserted = await insertRes.json();
+        const unit = Array.isArray(inserted) ? inserted[0] : inserted;
+        return res.status(201).json({ unit });
+      }
+
       const parentId = body.parentId ? Number(body.parentId) : null;
       const variantOneName = body.variantOneName ? Number(body.variantOneName) : null;
       const variantTwoName = body.variantTwoName ? Number(body.variantTwoName) : null;

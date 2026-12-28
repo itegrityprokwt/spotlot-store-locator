@@ -252,6 +252,12 @@ export function VendorProducts() {
   const [newCategoryUnit, setNewCategoryUnit] = useState('');
   const [newImageRatio, setNewImageRatio] = useState('');
 
+  // New Brand / Unit ("Other") fields
+  const [newBrandEn, setNewBrandEn] = useState('');
+  const [newBrandAr, setNewBrandAr] = useState('');
+  const [newUnitEn, setNewUnitEn] = useState('');
+  const [newUnitAr, setNewUnitAr] = useState('');
+
   // New Variant form state
   const [variantOneVal, setVariantOneVal] = useState('');
   const [variantTwoVal, setVariantTwoVal] = useState('');
@@ -509,6 +515,13 @@ export function VendorProducts() {
     setNewImageRatio('');
   };
 
+  const resetOtherBrandAndUnit = () => {
+    setNewBrandEn('');
+    setNewBrandAr('');
+    setNewUnitEn('');
+    setNewUnitAr('');
+  };
+
   const handleSave = async () => {
     if (!draft) return;
     const cleanEn = draft.en.trim() || `Item ${draft.item_cd}`;
@@ -570,6 +583,72 @@ export function VendorProducts() {
       };
       resetNewCategoryFields();
     }
+
+    if (draft.brand_cd === 'other' && newBrandEn.trim()) {
+      const bEn = newBrandEn.trim();
+      const bAr = newBrandAr.trim() || bEn;
+      let createdBrand: BrandRef = {
+        brand_cd:
+          brands.reduce((m, b) => Math.max(m, Number(b.brand_cd ?? b.id ?? 0)), 0) +
+          1,
+        en: bEn,
+        ar: bAr,
+      };
+      try {
+        const res = await fetch('/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ entity: 'brand', en: bEn, ar: bAr }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.brand) {
+            createdBrand = data.brand as BrandRef;
+          }
+        }
+      } catch {
+        // fallback to local createdBrand
+      }
+      setBrands((prev) => [...prev, createdBrand]);
+      const nextCode = String(createdBrand.brand_cd ?? createdBrand.id ?? '');
+      saved = {
+        ...saved,
+        brand_cd: nextCode,
+        brand_name: createdBrand.en || createdBrand.name || bEn,
+      };
+    }
+
+    if (draft.unit_cd === 'other' && newUnitEn.trim()) {
+      const uEn = newUnitEn.trim();
+      const uAr = newUnitAr.trim() || uEn;
+      let createdUnit: UnitRef = {
+        unit_cd: units.reduce((m, u) => Math.max(m, u.unit_cd), 0) + 1,
+        en: uEn,
+        ar: uAr,
+      };
+      try {
+        const res = await fetch('/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ entity: 'unit', en: uEn, ar: uAr }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.unit) {
+            createdUnit = data.unit as UnitRef;
+          }
+        }
+      } catch {
+        // fallback to local createdUnit
+      }
+      setUnits((prev) => [...prev, createdUnit]);
+      saved = {
+        ...saved,
+        unit_cd: String(createdUnit.unit_cd),
+      };
+    }
+
+    resetOtherBrandAndUnit();
 
     if (isAddingNew) {
       setItems((prev) => [saved, ...prev]);
@@ -1331,6 +1410,7 @@ export function VendorProducts() {
                           </option>
                         );
                       })}
+                      <option value="other">Other</option>
                     </select>
                   ) : (
                     <span className="aman-info-row__value">
@@ -1347,6 +1427,32 @@ export function VendorProducts() {
                     </span>
                   )}
                 </div>
+
+                {isEditing && activeData.brand_cd === 'other' && (
+                  <>
+                    <div className="aman-info-row">
+                      <span className="aman-info-row__label">New Brand</span>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        placeholder="English"
+                        value={newBrandEn}
+                        onChange={(e) => setNewBrandEn(e.target.value)}
+                      />
+                    </div>
+                    <div className="aman-info-row">
+                      <span className="aman-info-row__label">New Brand Ar</span>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        className="aman-inline-input"
+                        placeholder="عربي"
+                        value={newBrandAr}
+                        onChange={(e) => setNewBrandAr(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Unit</span>
@@ -1367,6 +1473,7 @@ export function VendorProducts() {
                           {u.en}
                         </option>
                       ))}
+                      <option value="other">Other</option>
                     </select>
                   ) : (
                     <span className="aman-info-row__value">
@@ -1375,6 +1482,32 @@ export function VendorProducts() {
                     </span>
                   )}
                 </div>
+
+                {isEditing && activeData.unit_cd === 'other' && (
+                  <>
+                    <div className="aman-info-row">
+                      <span className="aman-info-row__label">New Unit</span>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        placeholder="English"
+                        value={newUnitEn}
+                        onChange={(e) => setNewUnitEn(e.target.value)}
+                      />
+                    </div>
+                    <div className="aman-info-row">
+                      <span className="aman-info-row__label">New Unit Ar</span>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        className="aman-inline-input"
+                        placeholder="عربي"
+                        value={newUnitAr}
+                        onChange={(e) => setNewUnitAr(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Tax Rate</span>
