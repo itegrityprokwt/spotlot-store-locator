@@ -257,6 +257,15 @@ export function VendorProducts() {
   const [newBrandAr, setNewBrandAr] = useState('');
   const [newUnitEn, setNewUnitEn] = useState('');
   const [newUnitAr, setNewUnitAr] = useState('');
+  const [newVariantOneEn, setNewVariantOneEn] = useState('');
+  const [newVariantOneAr, setNewVariantOneAr] = useState('');
+  const [newVariantTwoEn, setNewVariantTwoEn] = useState('');
+  const [newVariantTwoAr, setNewVariantTwoAr] = useState('');
+
+  // New Variant Value ("Other") inside + popover
+  const [otherVariantSlot, setOtherVariantSlot] = useState<1 | 2 | null>(null);
+  const [newVariantValEn, setNewVariantValEn] = useState('');
+  const [newVariantValAr, setNewVariantValAr] = useState('');
 
   // New Variant form state
   const [variantOneVal, setVariantOneVal] = useState('');
@@ -513,6 +522,10 @@ export function VendorProducts() {
     setNewVariantTwo('');
     setNewCategoryUnit('');
     setNewImageRatio('');
+    setNewVariantOneEn('');
+    setNewVariantOneAr('');
+    setNewVariantTwoEn('');
+    setNewVariantTwoAr('');
   };
 
   const resetOtherBrandAndUnit = () => {
@@ -547,6 +560,82 @@ export function VendorProducts() {
         approved: 1,
       };
 
+      let resolvedV1 =
+        newVariantOne && newVariantOne !== 'other' ? Number(newVariantOne) : null;
+      let resolvedV2 =
+        newVariantTwo && newVariantTwo !== 'other' ? Number(newVariantTwo) : null;
+
+      if (newVariantOne === 'other' && newVariantOneEn.trim()) {
+        const vEn = newVariantOneEn.trim();
+        const vAr = newVariantOneAr.trim() || vEn;
+        let createdVn: VariantNameRef = {
+          variant_name_cd:
+            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) + 1,
+          variant_name: vEn,
+          en: vEn,
+          ar: vAr,
+          unit_cd: newCategoryUnit ? Number(newCategoryUnit) : null,
+        };
+        try {
+          const vRes = await fetch('/api/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              entity: 'variant_name',
+              en: vEn,
+              ar: vAr,
+              variantName: vEn,
+              unitCd: newCategoryUnit ? Number(newCategoryUnit) : null,
+            }),
+          });
+          if (vRes.ok) {
+            const vData = await vRes.json();
+            if (vData?.variantName) {
+              createdVn = vData.variantName as VariantNameRef;
+            }
+          }
+        } catch {
+          // fallback
+        }
+        setVariantNames((prev) => [...prev, createdVn]);
+        resolvedV1 = createdVn.variant_name_cd;
+      }
+
+      if (newVariantTwo === 'other' && newVariantTwoEn.trim()) {
+        const vEn = newVariantTwoEn.trim();
+        const vAr = newVariantTwoAr.trim() || vEn;
+        let createdVn: VariantNameRef = {
+          variant_name_cd:
+            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) + 2,
+          variant_name: vEn,
+          en: vEn,
+          ar: vAr,
+          unit_cd: null,
+        };
+        try {
+          const vRes = await fetch('/api/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              entity: 'variant_name',
+              en: vEn,
+              ar: vAr,
+              variantName: vEn,
+            }),
+          });
+          if (vRes.ok) {
+            const vData = await vRes.json();
+            if (vData?.variantName) {
+              createdVn = vData.variantName as VariantNameRef;
+            }
+          }
+        } catch {
+          // fallback
+        }
+        setVariantNames((prev) => [...prev, createdVn]);
+        resolvedV2 = createdVn.variant_name_cd;
+      }
+
       try {
         const res = await fetch('/api/categories', {
           method: 'POST',
@@ -555,8 +644,8 @@ export function VendorProducts() {
             parentId: parentIdNum,
             en: catEn,
             ar: catAr,
-            variantOneName: newVariantOne ? Number(newVariantOne) : null,
-            variantTwoName: newVariantTwo ? Number(newVariantTwo) : null,
+            variantOneName: resolvedV1,
+            variantTwoName: resolvedV2,
             unitCd: newCategoryUnit ? Number(newCategoryUnit) : null,
             imageRatio: newImageRatio ? Number(newImageRatio) : null,
           }),
@@ -1305,8 +1394,35 @@ export function VendorProducts() {
                               {v.variant_name}
                             </option>
                           ))}
+                          <option value="other">Other</option>
                         </select>
                       </div>
+
+                      {newVariantOne === 'other' && (
+                        <>
+                          <div className="aman-info-row">
+                            <span className="aman-info-row__label">New Variant 1</span>
+                            <input
+                              type="text"
+                              className="aman-inline-input"
+                              placeholder="English"
+                              value={newVariantOneEn}
+                              onChange={(e) => setNewVariantOneEn(e.target.value)}
+                            />
+                          </div>
+                          <div className="aman-info-row">
+                            <span className="aman-info-row__label">New Variant 1 Ar</span>
+                            <input
+                              type="text"
+                              dir="rtl"
+                              className="aman-inline-input"
+                              placeholder="عربي"
+                              value={newVariantOneAr}
+                              onChange={(e) => setNewVariantOneAr(e.target.value)}
+                            />
+                          </div>
+                        </>
+                      )}
 
                       <div className="aman-info-row">
                         <span className="aman-info-row__label">Variant Two Name</span>
@@ -1321,8 +1437,35 @@ export function VendorProducts() {
                               {v.variant_name}
                             </option>
                           ))}
+                          <option value="other">Other</option>
                         </select>
                       </div>
+
+                      {newVariantTwo === 'other' && (
+                        <>
+                          <div className="aman-info-row">
+                            <span className="aman-info-row__label">New Variant 2</span>
+                            <input
+                              type="text"
+                              className="aman-inline-input"
+                              placeholder="English"
+                              value={newVariantTwoEn}
+                              onChange={(e) => setNewVariantTwoEn(e.target.value)}
+                            />
+                          </div>
+                          <div className="aman-info-row">
+                            <span className="aman-info-row__label">New Variant 2 Ar</span>
+                            <input
+                              type="text"
+                              dir="rtl"
+                              className="aman-inline-input"
+                              placeholder="عربي"
+                              value={newVariantTwoAr}
+                              onChange={(e) => setNewVariantTwoAr(e.target.value)}
+                            />
+                          </div>
+                        </>
+                      )}
 
                       <div className="aman-info-row">
                         <span className="aman-info-row__label">Category Unit</span>
@@ -1773,13 +1916,83 @@ export function VendorProducts() {
                                   {slotDef.unitEn ? ` ${slotDef.unitEn}` : ''}
                                 </button>
                               ))}
-                            {slotDef.options.every((opt) =>
-                              savedValues.some(
-                                (sv) => sv.raw.toLowerCase() === opt.en.toLowerCase()
-                              )
-                            ) && (
-                              <div className="aman-variant-popover__empty">
-                                All options added
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="aman-variant-popover__item"
+                              onClick={() => {
+                                setOtherVariantSlot(slotDef.slot);
+                                setNewVariantValEn('');
+                                setNewVariantValAr('');
+                              }}
+                            >
+                              Other
+                            </button>
+
+                            {otherVariantSlot === slotDef.slot && (
+                              <div className="aman-variant-popover__other">
+                                <input
+                                  type="text"
+                                  className="aman-inline-input"
+                                  placeholder={`New ${slotDef.variantName.en}`}
+                                  value={newVariantValEn}
+                                  onChange={(e) => setNewVariantValEn(e.target.value)}
+                                />
+                                <input
+                                  type="text"
+                                  dir="rtl"
+                                  className="aman-inline-input"
+                                  placeholder="عربي"
+                                  value={newVariantValAr}
+                                  onChange={(e) => setNewVariantValAr(e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="aman-save-variant-btn"
+                                  onClick={async () => {
+                                    const vEn = newVariantValEn.trim();
+                                    if (!vEn) return;
+                                    const vAr = newVariantValAr.trim() || vEn;
+                                    let created: VariantValueRef = {
+                                      variant_cd:
+                                        variantValues.reduce(
+                                          (m, v) => Math.max(m, v.variant_cd),
+                                          0
+                                        ) + 1,
+                                      en: vEn,
+                                      ar: vAr,
+                                      variant_name_cd: slotDef.variantName.variant_name_cd,
+                                    };
+                                    try {
+                                      const res = await fetch('/api/categories', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                          entity: 'variant_value',
+                                          en: vEn,
+                                          ar: vAr,
+                                          variantNameCd:
+                                            slotDef.variantName.variant_name_cd,
+                                        }),
+                                      });
+                                      if (res.ok) {
+                                        const data = await res.json();
+                                        if (data?.variantValue) {
+                                          created = data.variantValue as VariantValueRef;
+                                        }
+                                      }
+                                    } catch {
+                                      // fallback
+                                    }
+                                    setVariantValues((prev) => [...prev, created]);
+                                    setOtherVariantSlot(null);
+                                    setNewVariantValEn('');
+                                    setNewVariantValAr('');
+                                    selectSlotValue(String(created.variant_cd));
+                                  }}
+                                >
+                                  Add
+                                </button>
                               </div>
                             )}
                           </div>

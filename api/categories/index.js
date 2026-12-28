@@ -92,6 +92,61 @@ export default async function handler(req, res) {
         return res.status(201).json({ unit });
       }
 
+      if (entity === 'variant_name') {
+        if (!en) {
+          return res.status(400).json({ error: 'New Variant name is required.' });
+        }
+        const unitCd = body.unitCd ? Number(body.unitCd) : null;
+        const insertRes = await supabaseFetch('variant_name_ref', {
+          schema: 'inv',
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            variant_name: String(body.variantName || en).trim(),
+            en,
+            ar,
+            unit_cd: unitCd,
+          }),
+        });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          return res
+            .status(502)
+            .json({ error: `Failed to create variant name: ${errText}` });
+        }
+        const inserted = await insertRes.json();
+        const variantName = Array.isArray(inserted) ? inserted[0] : inserted;
+        return res.status(201).json({ variantName });
+      }
+
+      if (entity === 'variant_value') {
+        const variantNameCd = Number(body.variantNameCd);
+        if (!en || !Number.isFinite(variantNameCd) || variantNameCd <= 0) {
+          return res
+            .status(400)
+            .json({ error: 'Variant value and variantNameCd are required.' });
+        }
+        const insertRes = await supabaseFetch('variant_ref', {
+          schema: 'inv',
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            en,
+            ar,
+            variant_name_cd: variantNameCd,
+          }),
+        });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          return res
+            .status(502)
+            .json({ error: `Failed to create variant value: ${errText}` });
+        }
+        const inserted = await insertRes.json();
+        const variantValue = Array.isArray(inserted) ? inserted[0] : inserted;
+        return res.status(201).json({ variantValue });
+      }
+
       const parentId = body.parentId ? Number(body.parentId) : null;
       const variantOneName = body.variantOneName ? Number(body.variantOneName) : null;
       const variantTwoName = body.variantTwoName ? Number(body.variantTwoName) : null;
