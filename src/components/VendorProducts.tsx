@@ -1428,49 +1428,61 @@ export function VendorProducts() {
 
                   return (
                     <div key={slotDef.slot} className="aman-variant-row">
-                      <button
-                        type="button"
-                        className={`aman-variant-trigger ${
-                          isDropdownOpen ? 'aman-variant-trigger--open' : ''
-                        }`}
-                        onClick={() =>
-                          setOpenVariantSlot((prev) =>
-                            prev === slotDef.slot ? null : slotDef.slot
-                          )
-                        }
-                      >
-                        <span>{slotDef.variantName.en}</span>
-                        <span className="aman-variant-trigger__plus">+</span>
-                      </button>
+                      <div className="aman-variant-trigger-wrap">
+                        <button
+                          type="button"
+                          className={`aman-variant-trigger ${
+                            isDropdownOpen ? 'aman-variant-trigger--open' : ''
+                          }`}
+                          onClick={() =>
+                            setOpenVariantSlot((prev) =>
+                              prev === slotDef.slot ? null : slotDef.slot
+                            )
+                          }
+                        >
+                          <span>{slotDef.variantName.en}</span>
+                          <span className="aman-variant-trigger__plus">+</span>
+                        </button>
 
-                      <div className="aman-variant-chips-group">
                         {isDropdownOpen && (
-                          <div className="aman-variant-inline-select">
-                            <select
-                              className="aman-inline-input"
-                              aria-label={slotDef.variantName.en}
-                              value={val}
-                              onChange={(e) => {
-                                setVal(e.target.value);
-                                setOpenVariantSlot(null);
-                                setSelectedChipKey(null);
-                              }}
-                            >
-                              <option value="">Select</option>
-                              {slotDef.options.map((opt) => (
-                                <option key={opt.variant_cd} value={String(opt.variant_cd)}>
+                          <div className="aman-variant-popover" role="menu">
+                            {slotDef.options
+                              .filter(
+                                (opt) =>
+                                  !savedValues.some((sv) =>
+                                    sv.startsWith(opt.en.toUpperCase())
+                                  )
+                              )
+                              .map((opt) => (
+                                <button
+                                  key={opt.variant_cd}
+                                  type="button"
+                                  role="menuitem"
+                                  className="aman-variant-popover__item"
+                                  onClick={() => {
+                                    setVal(String(opt.variant_cd));
+                                    setOpenVariantSlot(null);
+                                    setSelectedChipKey(null);
+                                  }}
+                                >
                                   {opt.en}
-                                </option>
+                                  {slotDef.unitEn ? ` ${slotDef.unitEn}` : ''}
+                                </button>
                               ))}
-                            </select>
-                            {slotDef.unitEn && (
-                              <span className="aman-variant-unit-tag">
-                                {slotDef.unitEn}
-                              </span>
+                            {slotDef.options.every((opt) =>
+                              savedValues.some((sv) =>
+                                sv.startsWith(opt.en.toUpperCase())
+                              )
+                            ) && (
+                              <div className="aman-variant-popover__empty">
+                                All options added
+                              </div>
                             )}
                           </div>
                         )}
+                      </div>
 
+                      <div className="aman-variant-chips-group">
                         {selectedOpt && !savedValues.some((sv) => sv.startsWith(selectedOpt.en.toUpperCase())) && (
                           <span className="aman-variant-chip aman-variant-chip--active">
                             {selectedOpt.en.toUpperCase()}
