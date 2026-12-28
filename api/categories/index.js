@@ -5,7 +5,7 @@ export default async function handler(req, res) {
     try {
       const [catRes, varRes, unitRes, varValRes] = await Promise.all([
         supabaseFetch(
-          'spotlot_category_ref?select=id,parent_id,en,ar,variant_one_name,variant_two_name,approved&order=id.asc'
+          'spotlot_category_ref?select=id,parent_id,en,ar,variant_one_name,variant_two_name,variant_one_multiple,variant_two_multiple,approved&order=id.asc'
         ),
         supabaseFetch(
           'spotlot_variant_name_ref?select=variant_name_cd,variant_name,en,ar,unit_cd&order=variant_name_cd.asc'

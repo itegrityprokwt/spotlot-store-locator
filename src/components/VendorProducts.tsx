@@ -18,6 +18,8 @@ interface CategoryRef {
   ar: string;
   variant_one_name?: number | null;
   variant_two_name?: number | null;
+  variant_one_multiple?: boolean;
+  variant_two_multiple?: boolean;
   approved: number;
 }
 
@@ -61,11 +63,11 @@ interface SavedVariant {
 }
 
 const DEFAULT_CATEGORIES: CategoryRef[] = [
-  { id: 1, parent_id: null, en: 'Drinks', ar: 'شرب', variant_one_name: 4, variant_two_name: 3, approved: 1 },
-  { id: 2, parent_id: 1, en: 'Coka-cola', ar: 'كوكا كولا', variant_one_name: 4, variant_two_name: 3, approved: 1 },
-  { id: 3, parent_id: 1, en: 'Pipsi cola', ar: 'بيبسي كولا', variant_one_name: 4, variant_two_name: 3, approved: 1 },
-  { id: 4, parent_id: null, en: 'test', ar: 'test', approved: 0 },
-  { id: 5, parent_id: 4, en: 'Test', ar: 'test', approved: 0 },
+  { id: 1, parent_id: null, en: 'Drinks', ar: 'شرب', variant_one_name: 4, variant_two_name: 3, variant_one_multiple: false, variant_two_multiple: false, approved: 1 },
+  { id: 2, parent_id: 1, en: 'Coka-cola', ar: 'كوكا كولا', variant_one_name: 3, variant_two_name: 4, variant_one_multiple: true, variant_two_multiple: true, approved: 1 },
+  { id: 3, parent_id: 1, en: 'Pipsi cola', ar: 'بيبسي كولا', variant_one_name: 3, variant_two_name: 4, variant_one_multiple: false, variant_two_multiple: false, approved: 1 },
+  { id: 4, parent_id: null, en: 'test', ar: 'test', variant_one_name: 3, variant_two_name: 4, variant_one_multiple: false, variant_two_multiple: false, approved: 0 },
+  { id: 5, parent_id: 4, en: 'Test', ar: 'test', variant_one_name: 3, variant_two_name: 4, variant_one_multiple: false, variant_two_multiple: false, approved: 0 },
 ];
 
 const DEFAULT_VARIANT_NAMES: VariantNameRef[] = [
@@ -585,15 +587,26 @@ export function VendorProducts() {
     );
     const v1Id = subCat?.variant_one_name ?? parentCat?.variant_one_name ?? 4;
     const v2Id = subCat?.variant_two_name ?? parentCat?.variant_two_name ?? 3;
+    const v1Multiple = Boolean(
+      subCat?.variant_one_multiple ?? parentCat?.variant_one_multiple ?? false
+    );
+    const v2Multiple = Boolean(
+      subCat?.variant_two_multiple ?? parentCat?.variant_two_multiple ?? false
+    );
 
     const slots: {
       slot: 1 | 2;
       variantName: VariantNameRef;
       unitEn: string;
       options: VariantValueRef[];
+      allowMultiple: boolean;
     }[] = [];
 
-    const addSlot = (slot: 1 | 2, vId: number | null | undefined) => {
+    const addSlot = (
+      slot: 1 | 2,
+      vId: number | null | undefined,
+      allowMultiple: boolean
+    ) => {
       if (!vId) return;
       const vn = variantNames.find((v) => v.variant_name_cd === vId);
       if (!vn) return;
@@ -606,12 +619,13 @@ export function VendorProducts() {
         variantName: vn,
         unitEn: unitObj?.en || '',
         options: opts,
+        allowMultiple,
       });
     };
 
-    addSlot(1, v1Id);
+    addSlot(1, v1Id, v1Multiple);
     if (v2Id && v2Id !== v1Id) {
-      addSlot(2, v2Id);
+      addSlot(2, v2Id, v2Multiple);
     }
     return slots;
   }, [activeData, categories, variantNames, variantValues, units]);
@@ -1425,26 +1439,34 @@ export function VendorProducts() {
                   const selectedOpt = val
                     ? slotDef.options.find((o) => String(o.variant_cd) === val)
                     : null;
+                  const hasSelection = savedValues.length > 0 || Boolean(selectedOpt);
+                  const canAddMore = slotDef.allowMultiple || !hasSelection;
 
                   return (
                     <div key={slotDef.slot} className="aman-variant-row">
                       <div className="aman-variant-trigger-wrap">
-                        <button
-                          type="button"
-                          className={`aman-variant-trigger ${
-                            isDropdownOpen ? 'aman-variant-trigger--open' : ''
-                          }`}
-                          onClick={() =>
-                            setOpenVariantSlot((prev) =>
-                              prev === slotDef.slot ? null : slotDef.slot
-                            )
-                          }
-                        >
-                          <span>{slotDef.variantName.en}</span>
-                          <span className="aman-variant-trigger__plus">+</span>
-                        </button>
+                        {canAddMore ? (
+                          <button
+                            type="button"
+                            className={`aman-variant-trigger ${
+                              isDropdownOpen ? 'aman-variant-trigger--open' : ''
+                            }`}
+                            onClick={() =>
+                              setOpenVariantSlot((prev) =>
+                                prev === slotDef.slot ? null : slotDef.slot
+                              )
+                            }
+                          >
+                            <span>{slotDef.variantName.en}</span>
+                            <span className="aman-variant-trigger__plus">+</span>
+                          </button>
+                        ) : (
+                          <span className="aman-variant-label">
+                            {slotDef.variantName.en}
+                          </span>
+                        )}
 
-                        {isDropdownOpen && (
+                        {canAddMore && isDropdownOpen && (
                           <div className="aman-variant-popover" role="menu">
                             {slotDef.options
                               .filter(
