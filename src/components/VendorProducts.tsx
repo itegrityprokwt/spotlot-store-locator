@@ -49,8 +49,15 @@ interface BrandRef {
   id?: number;
   en?: string;
   name?: string;
+  brand_name?: string;
   ar?: string;
 }
+
+const DEFAULT_BRANDS: BrandRef[] = [
+  { brand_cd: 1, en: 'SpotLot', ar: 'سبوت لوت' },
+  { brand_cd: 2, en: 'Nestlé', ar: 'نستله' },
+  { brand_cd: 3, en: 'PepsiCo', ar: 'بيبسيكو' },
+];
 
 interface SavedVariantChip {
   label: string;
@@ -233,7 +240,7 @@ export function VendorProducts() {
   const [variantValues, setVariantValues] =
     useState<VariantValueRef[]>(DEFAULT_VARIANT_VALUES);
   const [units, setUnits] = useState<UnitRef[]>(DEFAULT_UNITS);
-  const [brands, setBrands] = useState<BrandRef[]>([]);
+  const [brands, setBrands] = useState<BrandRef[]>(DEFAULT_BRANDS);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<RightTab>('stores');
 
@@ -1292,49 +1299,39 @@ export function VendorProducts() {
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Brand</span>
                   {isEditing ? (
-                    brands.length > 0 ? (
-                      <select
-                        className="aman-inline-input"
-                        aria-label="Brand"
-                        value={activeData.brand_cd}
-                        onChange={(e) => {
-                          const bObj = brands.find(
-                            (b) => String(b.brand_cd ?? b.id) === e.target.value
-                          );
-                          setDraft((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  brand_cd: e.target.value,
-                                  brand_name:
-                                    bObj?.en || bObj?.name || prev.brand_name,
-                                }
-                              : prev
-                          );
-                        }}
-                      >
-                        <option value="">Select</option>
-                        {brands.map((b) => {
-                          const code = String(b.brand_cd ?? b.id ?? '');
-                          return (
-                            <option key={code} value={code}>
-                              {b.en || b.name || code}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    ) : (
-                      <input
-                        type="text"
-                        className="aman-inline-input"
-                        value={activeData.brand_cd}
-                        onChange={(e) =>
-                          setDraft((prev) =>
-                            prev ? { ...prev, brand_cd: e.target.value } : prev
-                          )
-                        }
-                      />
-                    )
+                    <select
+                      className="aman-inline-input"
+                      aria-label="Brand"
+                      value={activeData.brand_cd}
+                      onChange={(e) => {
+                        const bObj = brands.find(
+                          (b) => String(b.brand_cd ?? b.id) === e.target.value
+                        );
+                        setDraft((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                brand_cd: e.target.value,
+                                brand_name:
+                                  bObj?.en ||
+                                  bObj?.name ||
+                                  bObj?.brand_name ||
+                                  prev.brand_name,
+                              }
+                            : prev
+                        );
+                      }}
+                    >
+                      <option value="">Select</option>
+                      {brands.map((b) => {
+                        const code = String(b.brand_cd ?? b.id ?? '');
+                        return (
+                          <option key={code} value={code}>
+                            {b.en || b.name || b.brand_name || code}
+                          </option>
+                        );
+                      })}
+                    </select>
                   ) : (
                     <span className="aman-info-row__value">
                       {brands.find(
@@ -1343,6 +1340,9 @@ export function VendorProducts() {
                         brands.find(
                           (b) => String(b.brand_cd ?? b.id) === activeData.brand_cd
                         )?.name ||
+                        brands.find(
+                          (b) => String(b.brand_cd ?? b.id) === activeData.brand_cd
+                        )?.brand_name ||
                         activeData.brand_cd}
                     </span>
                   )}
