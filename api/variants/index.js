@@ -144,6 +144,93 @@ export default async function handler(req, res) {
     }
   }
 
-  res.setHeader('Allow', 'GET, POST');
+  if (req.method === 'PUT') {
+    try {
+      const body = parseJsonBody(req);
+      const varietyId = Number(body.varietyId);
+      const itemCd = Number(body.itemCd);
+      if (!Number.isFinite(varietyId) || varietyId <= 0) {
+        return res.status(400).json({ error: 'Valid varietyId is required.' });
+      }
+
+      const unitPrice = Number(body.unitPrice || 0);
+      const sellingPrice = Number(body.sellingPrice || 0);
+      const maxDiscountPercent = Number(body.maxDiscountPercent || 0);
+      const qty = Number(body.qty || 0);
+      const branchCd = Number(body.branchCd || 1);
+      const storeId = Number(body.storeId || 1);
+
+      const updateRes = await supabaseFetch(
+        `spotlot_item_variety?variety_id=eq.${varietyId}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            unit_price: unitPrice,
+            selling_price: sellingPrice,
+            max_discount_percent: maxDiscountPercent,
+          }),
+        }
+      );
+
+      if (!updateRes.ok) {
+        const errText = await updateRes.text();
+        return res.status(502).json({ error: `Supabase error: ${errText}` });
+      }
+
+      const updatedVarieties = await updateRes.json();
+      const variety = Array.isArray(updatedVarieties)
+        ? updatedVarieties[0]
+        : updatedVarieties;
+
+      let stock = null;
+      const existingStockRes = await supabaseFetch(
+        `spotlot_item_stock?variety_id=eq.${varietyId}&select=stock_id&limit=1`
+      );
+      const existingStocks = existingStockRes.ok
+        ? await existingStockRes.json()
+        : [];
+
+      if (Array.isArray(existingStocks) && existingStocks.length > 0) {
+        const stockId = existingStocks[0].stock_id;
+        const patchStockRes = await supabaseFetch(
+          `spotlot_item_stock?stock_id=eq.${stockId}`,
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({ qty }),
+          }
+        );
+        if (patchStockRes.ok) {
+          const patched = await patchStockRes.json();
+          stock = Array.isArray(patched) ? patched[0] : patched;
+        }
+      } else if (Number.isFinite(itemCd) && itemCd > 0) {
+        const postStockRes = await supabaseFetch('spotlot_item_stock', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            item_cd: itemCd,
+            variety_id: varietyId,
+            branch_cd: branchCd,
+            qty,
+            store_id: storeId,
+          }),
+        });
+        if (postStockRes.ok) {
+          const created = await postStockRes.json();
+          stock = Array.isArray(created) ? created[0] : created;
+        }
+      }
+
+      return res.status(200).json({ variety, stock });
+    } catch (error) {
+      return res.status(500).json({
+        error: error instanceof Error ? error.message : 'Internal server error',
+      });
+    }
+  }
+
+  res.setHeader('Allow', 'GET, POST, PUT');
   return res.status(405).json({ error: 'Method not allowed' });
 }
