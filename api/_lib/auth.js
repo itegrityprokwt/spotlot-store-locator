@@ -15,15 +15,22 @@ export function getSupabaseConfig() {
 
 export async function supabaseFetch(path, options = {}) {
   const { url, serviceKey } = getSupabaseConfig();
+  const { schema, headers: customHeaders, ...fetchOptions } = options;
   const headers = {
     apikey: serviceKey,
     Authorization: `Bearer ${serviceKey}`,
     'Content-Type': 'application/json',
-    ...(options.headers || {}),
+    ...(schema
+      ? {
+          'Accept-Profile': schema,
+          'Content-Profile': schema,
+        }
+      : {}),
+    ...(customHeaders || {}),
   };
 
   return fetch(`${url}/rest/v1/${path}`, {
-    ...options,
+    ...fetchOptions,
     headers,
   });
 }

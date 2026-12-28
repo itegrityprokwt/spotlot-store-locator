@@ -3,17 +3,23 @@ import { parseJsonBody, supabaseFetch } from '../_lib/auth.js';
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const [catRes, varRes, unitRes, varValRes] = await Promise.all([
+      const [catRes, varRes, unitRes, varValRes, brandRes] = await Promise.all([
         supabaseFetch(
-          'spotlot_category_ref?select=id,parent_id,en,ar,variant_one_name,variant_two_name,variant_one_multiple,variant_two_multiple,approved&order=id.asc'
+          'category_ref?select=id,parent_id,en,ar,variant_one_name,variant_two_name,variant_one_multiple,variant_two_multiple,approved&order=id.asc',
+          { schema: 'inv' }
         ),
         supabaseFetch(
-          'spotlot_variant_name_ref?select=variant_name_cd,variant_name,en,ar,unit_cd&order=variant_name_cd.asc'
+          'variant_name_ref?select=variant_name_cd,variant_name,en,ar,unit_cd&order=variant_name_cd.asc',
+          { schema: 'inv' }
         ),
-        supabaseFetch('spotlot_unit_ref?select=unit_cd,en,ar&order=unit_cd.asc'),
+        supabaseFetch('unit_ref?select=unit_cd,en,ar&order=unit_cd.asc', {
+          schema: 'inv',
+        }),
         supabaseFetch(
-          'spotlot_variant_ref?select=variant_cd,en,ar,variant_name_cd&order=variant_cd.asc'
+          'variant_ref?select=variant_cd,en,ar,variant_name_cd&order=variant_cd.asc',
+          { schema: 'inv' }
         ),
+        supabaseFetch('brand_ref?select=*', { schema: 'inv' }),
       ]);
 
       if (!catRes.ok) {
@@ -25,12 +31,14 @@ export default async function handler(req, res) {
       const variantNames = varRes.ok ? await varRes.json() : [];
       const units = unitRes.ok ? await unitRes.json() : [];
       const variantValues = varValRes.ok ? await varValRes.json() : [];
+      const brands = brandRes.ok ? await brandRes.json() : [];
 
       return res.status(200).json({
         categories: Array.isArray(categories) ? categories : [],
         variantNames: Array.isArray(variantNames) ? variantNames : [],
         units: Array.isArray(units) ? units : [],
         variantValues: Array.isArray(variantValues) ? variantValues : [],
+        brands: Array.isArray(brands) ? brands : [],
       });
     } catch (error) {
       return res.status(500).json({
@@ -54,7 +62,8 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'New Category name is required.' });
       }
 
-      const insertRes = await supabaseFetch('spotlot_category_ref', {
+      const insertRes = await supabaseFetch('category_ref', {
+        schema: 'inv',
         method: 'POST',
         headers: {
           Prefer: 'return=representation',
