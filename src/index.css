@@ -2282,10 +2282,59 @@ body,
   padding: 5px 12px;
   border: 1px solid #dadce0;
   border-radius: 999px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   color: #202124;
   background-color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.aman-variant-chip:hover {
+  background-color: #f8f9fa;
+}
+
+.aman-variant-chip--active {
+  background-color: #e8f0fe;
+  border-color: #1a73e8;
+  color: #1a73e8;
+}
+
+.aman-variant-trigger {
+  min-width: 125px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  background-color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #202124;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.aman-variant-trigger:hover,
+.aman-variant-trigger--open {
+  background-color: #f1f3f4;
+  border-color: #1a73e8;
+}
+
+.aman-variant-trigger__plus {
+  font-size: 15px;
+  font-weight: 700;
+  color: #5f6368;
+}
+
+.aman-variant-inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .aman-add-variant-btn {

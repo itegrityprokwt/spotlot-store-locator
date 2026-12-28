@@ -237,6 +237,8 @@ export function VendorProducts() {
   // New Variant form state
   const [variantOneVal, setVariantOneVal] = useState('');
   const [variantTwoVal, setVariantTwoVal] = useState('');
+  const [openVariantSlot, setOpenVariantSlot] = useState<1 | 2 | null>(null);
+  const [selectedChipKey, setSelectedChipKey] = useState<string | null>(null);
   const [variantSupplierPrice, setVariantSupplierPrice] = useState('');
   const [variantSellingPrice, setVariantSellingPrice] = useState('');
   const [variantDiscount, setVariantDiscount] = useState('');
@@ -424,6 +426,8 @@ export function VendorProducts() {
     setSaveNotice(null);
     setVariantOneVal('');
     setVariantTwoVal('');
+    setOpenVariantSlot(null);
+    setSelectedChipKey(null);
     setVariantSupplierPrice(item.unit_price || '');
     setVariantSellingPrice(item.selling_price || '');
     setVariantDiscount(item.max_discount_percent || '');
@@ -721,6 +725,8 @@ export function VendorProducts() {
     setDraft((prev) => (prev ? { ...prev, savedVariants: nextSavedList } : prev));
     setVariantOneVal('');
     setVariantTwoVal('');
+    setOpenVariantSlot(null);
+    setSelectedChipKey(null);
     setVariantQty('');
     setSaveNotice('Variant saved.');
   };
@@ -1394,138 +1400,203 @@ export function VendorProducts() {
 
               <div className="aman-item-title-block">{activeData.en}</div>
 
-              {(activeData.savedVariants || []).length > 0 && (() => {
-                const grouped = new Map<string, string[]>();
-                for (const sv of activeData.savedVariants || []) {
-                  for (const chip of sv.chips) {
-                    const formatted = `${chip.value.toUpperCase()}${
-                      chip.unit ? ` ${chip.unit.toUpperCase()}` : ''
-                    }`;
-                    const list = grouped.get(chip.label) || [];
-                    if (!list.includes(formatted)) {
-                      list.push(formatted);
-                    }
-                    grouped.set(chip.label, list);
-                  }
-                }
-                return (
-                  <div className="aman-saved-variants-chips">
-                    {Array.from(grouped.entries()).map(([label, values]) => (
-                      <div key={label} className="aman-variant-row">
-                        <span className="aman-variant-label">{label}</span>
-                        <div className="aman-variant-chips-group">
-                          {values.map((val) => (
-                            <span key={val} className="aman-variant-chip">
-                              {val}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-
-              <div className="aman-new-variant-card">
-                <div className="aman-new-variant-card__title">New variant</div>
-
+              <div className="aman-saved-variants-chips">
                 {activeVariantDefs.map((slotDef) => {
                   const val = slotDef.slot === 1 ? variantOneVal : variantTwoVal;
                   const setVal =
                     slotDef.slot === 1 ? setVariantOneVal : setVariantTwoVal;
+                  const isDropdownOpen = openVariantSlot === slotDef.slot;
+
+                  // Collect unique saved chip values for this attribute label
+                  const savedValues: string[] = [];
+                  for (const sv of activeData.savedVariants || []) {
+                    for (const chip of sv.chips) {
+                      if (chip.label.toLowerCase() === slotDef.variantName.en.toLowerCase()) {
+                        const formatted = `${chip.value.toUpperCase()}${
+                          chip.unit ? ` ${chip.unit.toUpperCase()}` : ''
+                        }`;
+                        if (!savedValues.includes(formatted)) {
+                          savedValues.push(formatted);
+                        }
+                      }
+                    }
+                  }
+
+                  const selectedOpt = val
+                    ? slotDef.options.find((o) => String(o.variant_cd) === val)
+                    : null;
+
                   return (
-                    <div key={slotDef.slot} className="aman-variant-select-row">
-                      <span className="aman-variant-select-row__label">
-                        {slotDef.variantName.en}
-                      </span>
-                      <div className="aman-variant-select-row__control">
-                        <select
-                          className="aman-inline-input"
-                          aria-label={slotDef.variantName.en}
-                          value={val}
-                          onChange={(e) => setVal(e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {slotDef.options.map((opt) => (
-                            <option key={opt.variant_cd} value={String(opt.variant_cd)}>
-                              {opt.en}
-                            </option>
-                          ))}
-                        </select>
-                        {slotDef.unitEn && (
-                          <span className="aman-variant-unit-tag">
-                            {slotDef.unitEn}
+                    <div key={slotDef.slot} className="aman-variant-row">
+                      <button
+                        type="button"
+                        className={`aman-variant-trigger ${
+                          isDropdownOpen ? 'aman-variant-trigger--open' : ''
+                        }`}
+                        onClick={() =>
+                          setOpenVariantSlot((prev) =>
+                            prev === slotDef.slot ? null : slotDef.slot
+                          )
+                        }
+                      >
+                        <span>{slotDef.variantName.en}</span>
+                        <span className="aman-variant-trigger__plus">+</span>
+                      </button>
+
+                      <div className="aman-variant-chips-group">
+                        {isDropdownOpen && (
+                          <div className="aman-variant-inline-select">
+                            <select
+                              className="aman-inline-input"
+                              aria-label={slotDef.variantName.en}
+                              value={val}
+                              onChange={(e) => {
+                                setVal(e.target.value);
+                                setOpenVariantSlot(null);
+                                setSelectedChipKey(null);
+                              }}
+                            >
+                              <option value="">Select</option>
+                              {slotDef.options.map((opt) => (
+                                <option key={opt.variant_cd} value={String(opt.variant_cd)}>
+                                  {opt.en}
+                                </option>
+                              ))}
+                            </select>
+                            {slotDef.unitEn && (
+                              <span className="aman-variant-unit-tag">
+                                {slotDef.unitEn}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {selectedOpt && !savedValues.some((sv) => sv.startsWith(selectedOpt.en.toUpperCase())) && (
+                          <span className="aman-variant-chip aman-variant-chip--active">
+                            {selectedOpt.en.toUpperCase()}
+                            {slotDef.unitEn ? ` ${slotDef.unitEn.toUpperCase()}` : ''}
                           </span>
                         )}
+
+                        {savedValues.map((chipVal) => {
+                          const chipKey = `${slotDef.variantName.en}::${chipVal}`;
+                          const isSelected = selectedChipKey === chipKey;
+                          return (
+                            <button
+                              key={chipVal}
+                              type="button"
+                              className={`aman-variant-chip ${
+                                isSelected ? 'aman-variant-chip--active' : ''
+                              }`}
+                              onClick={() => {
+                                if (isSelected) {
+                                  setSelectedChipKey(null);
+                                  return;
+                                }
+                                setSelectedChipKey(chipKey);
+                                setOpenVariantSlot(null);
+                                const matched = (activeData.savedVariants || []).find(
+                                  (sv) =>
+                                    sv.chips.some(
+                                      (c) =>
+                                        c.label.toLowerCase() ===
+                                          slotDef.variantName.en.toLowerCase() &&
+                                        `${c.value.toUpperCase()}${
+                                          c.unit ? ` ${c.unit.toUpperCase()}` : ''
+                                        }` === chipVal
+                                    )
+                                );
+                                if (matched) {
+                                  setVariantSupplierPrice(matched.supplierPrice);
+                                  setVariantSellingPrice(matched.sellingPrice);
+                                  setVariantDiscount(matched.discountPercent);
+                                  setVariantQty(String(matched.qty));
+                                }
+                              }}
+                            >
+                              {chipVal}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   );
                 })}
-
-                <div className="aman-variant-price-grid">
-                  <div className="aman-variant-field">
-                    <label className="aman-variant-field__label">
-                      Supplier Price
-                    </label>
-                    <input
-                      type="text"
-                      className="aman-inline-input"
-                      value={variantSupplierPrice}
-                      onChange={(e) => setVariantSupplierPrice(e.target.value)}
-                      placeholder={activeData.unit_price || '0'}
-                    />
-                  </div>
-                  <div className="aman-variant-field">
-                    <label className="aman-variant-field__label">
-                      Selling price
-                    </label>
-                    <input
-                      type="text"
-                      className="aman-inline-input"
-                      value={variantSellingPrice}
-                      onChange={(e) => setVariantSellingPrice(e.target.value)}
-                      placeholder={activeData.selling_price || '0'}
-                    />
-                  </div>
-                  <div className="aman-variant-field">
-                    <label className="aman-variant-field__label">
-                      Discount %
-                    </label>
-                    <input
-                      type="text"
-                      className="aman-inline-input"
-                      value={variantDiscount}
-                      onChange={(e) => setVariantDiscount(e.target.value)}
-                      placeholder={activeData.max_discount_percent || '0'}
-                    />
-                  </div>
-                </div>
-
-                <div className="aman-variant-field">
-                  <label className="aman-variant-field__label">
-                    Qty (Head Office)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    className="aman-inline-input"
-                    value={variantQty}
-                    onChange={(e) => setVariantQty(e.target.value)}
-                    placeholder="0"
-                  />
-                </div>
-
-                <div>
-                  <button
-                    type="button"
-                    className="aman-save-variant-btn"
-                    onClick={handleSaveVariant}
-                    disabled={savingVariant}
-                  >
-                    {savingVariant ? 'Saving...' : 'Save variant'}
-                  </button>
-                </div>
               </div>
+
+              {(variantOneVal || variantTwoVal || selectedChipKey) && (
+                <div className="aman-new-variant-card">
+                  <div className="aman-new-variant-card__title">
+                    {selectedChipKey
+                      ? selectedChipKey.split('::')[1]
+                      : 'New variant'}
+                  </div>
+
+                  <div className="aman-variant-price-grid">
+                    <div className="aman-variant-field">
+                      <label className="aman-variant-field__label">
+                        Supplier Price
+                      </label>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={variantSupplierPrice}
+                        onChange={(e) => setVariantSupplierPrice(e.target.value)}
+                        placeholder={activeData.unit_price || '0'}
+                      />
+                    </div>
+                    <div className="aman-variant-field">
+                      <label className="aman-variant-field__label">
+                        Selling price
+                      </label>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={variantSellingPrice}
+                        onChange={(e) => setVariantSellingPrice(e.target.value)}
+                        placeholder={activeData.selling_price || '0'}
+                      />
+                    </div>
+                    <div className="aman-variant-field">
+                      <label className="aman-variant-field__label">
+                        Discount %
+                      </label>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        value={variantDiscount}
+                        onChange={(e) => setVariantDiscount(e.target.value)}
+                        placeholder={activeData.max_discount_percent || '0'}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Qty (Head Office)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="aman-inline-input"
+                      value={variantQty}
+                      onChange={(e) => setVariantQty(e.target.value)}
+                      placeholder="0"
+                    />
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="aman-save-variant-btn"
+                      onClick={handleSaveVariant}
+                      disabled={savingVariant}
+                    >
+                      {savingVariant ? 'Saving...' : 'Save variant'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="aman-qty-card">
                 <div className="aman-qty-card__head">
