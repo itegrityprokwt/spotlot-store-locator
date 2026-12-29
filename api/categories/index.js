@@ -1,4 +1,29 @@
 import { parseJsonBody, supabaseFetch } from '../_lib/auth.js';
+import { sendEmail } from '../_lib/email.js';
+
+async function notifyNewRefCreated({ refType, en, ar, table, details = '' }) {
+  const notifyTo =
+    process.env.ADMIN_NOTIFY_EMAIL ||
+    process.env.SES_FROM_EMAIL ||
+    'support@spotlot.com';
+
+  try {
+    await sendEmail({
+      to: notifyTo,
+      subject: `SpotLot: New ${refType} Created (${en})`,
+      html: `<p>A new <strong>${refType}</strong> was added via <strong>Other</strong> on SpotLot.</p>
+<ul>
+  <li><strong>Table:</strong> ${table}</li>
+  <li><strong>English:</strong> ${en}</li>
+  <li><strong>Arabic:</strong> ${ar}</li>
+  ${details ? `<li><strong>Details:</strong> ${details}</li>` : ''}
+</ul>`,
+      text: `A new ${refType} was added via Other on SpotLot.\nTable: ${table}\nEnglish: ${en}\nArabic: ${ar}${details ? `\nDetails: ${details}` : ''}`,
+    });
+  } catch {
+    // Keep reference creation non-blocking if SES fails
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
@@ -70,6 +95,12 @@ export default async function handler(req, res) {
         }
         const inserted = await insertRes.json();
         const brand = Array.isArray(inserted) ? inserted[0] : inserted;
+        await notifyNewRefCreated({
+          refType: 'Brand',
+          en,
+          ar,
+          table: 'inv.brand_ref',
+        });
         return res.status(201).json({ brand });
       }
 
@@ -89,6 +120,12 @@ export default async function handler(req, res) {
         }
         const inserted = await insertRes.json();
         const unit = Array.isArray(inserted) ? inserted[0] : inserted;
+        await notifyNewRefCreated({
+          refType: 'Unit',
+          en,
+          ar,
+          table: 'inv.unit_ref',
+        });
         return res.status(201).json({ unit });
       }
 
@@ -116,6 +153,13 @@ export default async function handler(req, res) {
         }
         const inserted = await insertRes.json();
         const variantName = Array.isArray(inserted) ? inserted[0] : inserted;
+        await notifyNewRefCreated({
+          refType: 'Variant Name',
+          en,
+          ar,
+          table: 'inv.variant_name_ref',
+          details: unitCd ? `unit_cd=${unitCd}` : '',
+        });
         return res.status(201).json({ variantName });
       }
 
@@ -144,6 +188,13 @@ export default async function handler(req, res) {
         }
         const inserted = await insertRes.json();
         const variantValue = Array.isArray(inserted) ? inserted[0] : inserted;
+        await notifyNewRefCreated({
+          refType: 'Variant Value',
+          en,
+          ar,
+          table: 'inv.variant_ref',
+          details: `variant_name_cd=${variantNameCd}`,
+        });
         return res.status(201).json({ variantValue });
       }
 
@@ -182,6 +233,14 @@ export default async function handler(req, res) {
 
       const inserted = await insertRes.json();
       const category = Array.isArray(inserted) ? inserted[0] : inserted;
+
+      await notifyNewRefCreated({
+        refType: parentId ? 'Sub-category' : 'Category',
+        en,
+        ar,
+        table: 'inv.category_ref',
+        details: parentId ? `parent_id=${parentId}` : '',
+      });
 
       return res.status(201).json({ category });
     } catch (error) {
