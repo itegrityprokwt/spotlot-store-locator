@@ -1,4 +1,5 @@
 import { parseJsonBody, supabaseFetch } from '../_lib/auth.js';
+import { sendEmail } from '../_lib/email.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -53,6 +54,17 @@ export default async function handler(req, res) {
         method: 'PATCH',
         body: JSON.stringify({ role: 'Vendor' }),
       });
+    }
+
+    try {
+      await sendEmail({
+        to: vendor.email,
+        subject: 'SpotLot Vendor Registration Confirmed',
+        html: `<p>Hello,</p><p>Your vendor profile for <strong>${vendor.shop_name}</strong> (${vendor.branch_type}) has been registered on SpotLot.</p>`,
+        text: `Your vendor profile for ${vendor.shop_name} (${vendor.branch_type}) has been registered on SpotLot.`,
+      });
+    } catch {
+      // Do not fail vendor registration if SES sandbox/email delivery fails
     }
 
     return res.status(201).json({

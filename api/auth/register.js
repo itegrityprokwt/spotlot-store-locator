@@ -1,4 +1,5 @@
 import { hashPassword, parseJsonBody, supabaseFetch } from '../_lib/auth.js';
+import { sendEmail } from '../_lib/email.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -56,6 +57,17 @@ export default async function handler(req, res) {
 
     const inserted = await insertRes.json();
     const user = Array.isArray(inserted) ? inserted[0] : inserted;
+
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: 'Welcome to SpotLot!',
+        html: `<p>Hi <strong>${user.username}</strong>,</p><p>Welcome to SpotLot! Your account has been created successfully.</p>`,
+        text: `Hi ${user.username}, Welcome to SpotLot! Your account has been created successfully.`,
+      });
+    } catch {
+      // Do not fail registration if SES sandbox/email delivery fails
+    }
 
     return res.status(201).json({
       user: {
