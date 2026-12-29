@@ -3,9 +3,7 @@ import { sendEmail } from '../_lib/email.js';
 
 async function notifyNewRefCreated({ refType, en, ar, table, details = '' }) {
   const notifyTo =
-    process.env.ADMIN_NOTIFY_EMAIL ||
-    process.env.SES_FROM_EMAIL ||
-    'support@spotlot.com';
+    process.env.ADMIN_NOTIFY_EMAIL || 'itegrityprokwt@gmail.com';
 
   try {
     await sendEmail({
