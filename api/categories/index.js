@@ -44,7 +44,10 @@ export default async function handler(req, res) {
           'variant_ref?select=variant_cd,en,ar,variant_name_cd&order=variant_cd.asc',
           { schema: 'inv' }
         ),
-        supabaseFetch('brand_ref?select=*', { schema: 'inv' }),
+        supabaseFetch(
+          'brand_ref?select=brand_cd,en,ar,category_cd,approved&order=brand_cd.asc',
+          { schema: 'inv' }
+        ),
       ]);
 
       if (!catRes.ok) {
@@ -83,11 +86,17 @@ export default async function handler(req, res) {
         if (!en) {
           return res.status(400).json({ error: 'New Brand name is required.' });
         }
+        const categoryCd = body.categoryCd ? Number(body.categoryCd) : 1;
         const insertRes = await supabaseFetch('brand_ref', {
           schema: 'inv',
           method: 'POST',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ en, ar }),
+          body: JSON.stringify({
+            en,
+            ar,
+            category_cd: Number.isFinite(categoryCd) && categoryCd > 0 ? categoryCd : 1,
+            approved: 1,
+          }),
         });
         if (!insertRes.ok) {
           const errText = await insertRes.text();

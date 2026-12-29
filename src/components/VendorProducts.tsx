@@ -687,7 +687,13 @@ export function VendorProducts() {
         const res = await fetch('/api/categories', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ entity: 'brand', en: bEn, ar: bAr }),
+          body: JSON.stringify({
+            entity: 'brand',
+            en: bEn,
+            ar: bAr,
+            categoryCd:
+              Number(saved.category_cd) || Number(saved.parent_category_id) || 1,
+          }),
         });
         if (res.ok) {
           const data = await res.json();
