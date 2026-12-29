@@ -695,14 +695,19 @@ export function VendorProducts() {
               Number(saved.category_cd) || Number(saved.parent_category_id) || 1,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.brand) {
-            createdBrand = data.brand as BrandRef;
-          }
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setSaveNotice(data?.error || 'Failed to save new brand.');
+          return;
         }
-      } catch {
-        // fallback to local createdBrand
+        if (data?.brand) {
+          createdBrand = data.brand as BrandRef;
+        }
+      } catch (error) {
+        setSaveNotice(
+          error instanceof Error ? error.message : 'Network error saving brand.'
+        );
+        return;
       }
       setBrands((prev) => [...prev, createdBrand]);
       const nextCode = String(createdBrand.brand_cd ?? createdBrand.id ?? '');

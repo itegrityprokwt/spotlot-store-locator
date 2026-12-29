@@ -58,6 +58,7 @@ export default async function handler(req, res) {
       const units = unitRes.ok ? await unitRes.json() : [];
       const variantValues = varValRes.ok ? await varValRes.json() : [];
       const brands = brandRes.ok ? await brandRes.json() : [];
+      const brandError = brandRes.ok ? null : await brandRes.text();
 
       return res.status(200).json({
         categories: Array.isArray(categories) ? categories : [],
@@ -65,6 +66,7 @@ export default async function handler(req, res) {
         units: Array.isArray(units) ? units : [],
         variantValues: Array.isArray(variantValues) ? variantValues : [],
         brands: Array.isArray(brands) ? brands : [],
+        ...(brandError ? { brandError } : {}),
       });
     } catch (error) {
       return res.status(500).json({
