@@ -3,7 +3,10 @@ import { parseJsonBody, supabaseFetch } from '../_lib/auth.js';
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const [varRes, stockRes] = await Promise.all([
+      const [itemRes, varRes, stockRes] = await Promise.all([
+        supabaseFetch(
+          'spotlot_item?select=item_cd,en,ar,category_cd,brand_cd,unit_cd,tax_rate,item_status_cd,bar_cd,image_url&order=item_cd.asc'
+        ),
         supabaseFetch(
           'spotlot_item_variety?select=variety_id,item_cd,varieties,unit_price,selling_price,max_discount_percent&order=variety_id.asc'
         ),
@@ -17,10 +20,12 @@ export default async function handler(req, res) {
         return res.status(502).json({ error: `Supabase error: ${errText}` });
       }
 
+      const items = itemRes.ok ? await itemRes.json() : [];
       const varieties = await varRes.json();
       const stocks = stockRes.ok ? await stockRes.json() : [];
 
       return res.status(200).json({
+        items: Array.isArray(items) ? items : [],
         varieties: Array.isArray(varieties) ? varieties : [],
         stocks: Array.isArray(stocks) ? stocks : [],
       });
@@ -34,6 +39,51 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     try {
       const body = parseJsonBody(req);
+      if (body.type === 'item') {
+        const itemCd = Number(body.itemCd);
+        if (!Number.isFinite(itemCd) || itemCd <= 0) {
+          return res.status(400).json({ error: 'Valid itemCd is required.' });
+        }
+        const itemPayload = {
+          en: String(body.en || `Item ${itemCd}`).trim(),
+          ar: String(body.ar || body.en || `Item ${itemCd}`).trim(),
+          category_cd: Number(body.categoryCd || 1),
+          brand_cd: Number(body.brandCd || 1),
+          unit_cd: Number(body.unitCd || 5),
+          tax_rate: Number(body.taxRate || 0),
+          bar_cd: body.barCd ? String(body.barCd) : null,
+          image_url: body.imageUrl ? String(body.imageUrl) : null,
+        };
+        const existingItemRes = await supabaseFetch(
+          `spotlot_item?item_cd=eq.${itemCd}&select=item_cd`
+        );
+        const existingItems = existingItemRes.ok
+          ? await existingItemRes.json()
+          : [];
+
+        const saveRes =
+          Array.isArray(existingItems) && existingItems.length > 0
+            ? await supabaseFetch(`spotlot_item?item_cd=eq.${itemCd}`, {
+                method: 'PATCH',
+                headers: { Prefer: 'return=representation' },
+                body: JSON.stringify(itemPayload),
+              })
+            : await supabaseFetch('spotlot_item', {
+                method: 'POST',
+                headers: { Prefer: 'return=representation' },
+                body: JSON.stringify({ item_cd: itemCd, ...itemPayload }),
+              });
+
+        if (!saveRes.ok) {
+          const errText = await saveRes.text();
+          return res.status(502).json({ error: `Failed to save item: ${errText}` });
+        }
+        const savedRows = await saveRes.json();
+        return res.status(200).json({
+          item: Array.isArray(savedRows) ? savedRows[0] : savedRows,
+        });
+      }
+
       const itemCd = Number(body.itemCd);
       if (!Number.isFinite(itemCd) || itemCd <= 0) {
         return res.status(400).json({ error: 'Valid itemCd is required.' });

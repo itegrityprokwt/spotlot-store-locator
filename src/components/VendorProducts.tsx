@@ -288,8 +288,17 @@ export function VendorProducts() {
             ? (catData.units as UnitRef[])
             : DEFAULT_UNITS;
 
+        const loadedCategories: CategoryRef[] =
+          Array.isArray(catData?.categories) && catData.categories.length > 0
+            ? (catData.categories as CategoryRef[])
+            : DEFAULT_CATEGORIES;
+        const loadedBrands: BrandRef[] =
+          Array.isArray(catData?.brands) && catData.brands.length > 0
+            ? (catData.brands as BrandRef[])
+            : DEFAULT_BRANDS;
+
         if (Array.isArray(catData?.categories) && catData.categories.length > 0) {
-          setCategories(catData.categories as CategoryRef[]);
+          setCategories(loadedCategories);
         }
         if (Array.isArray(catData?.variantNames) && catData.variantNames.length > 0) {
           setVariantNames(loadedVariantNames);
@@ -301,25 +310,108 @@ export function VendorProducts() {
           setUnits(loadedUnits);
         }
         if (Array.isArray(catData?.brands) && catData.brands.length > 0) {
-          setBrands(catData.brands as BrandRef[]);
+          setBrands(loadedBrands);
         }
 
-        if (Array.isArray(varData?.varieties) && varData.varieties.length > 0) {
-          const dbVarieties = varData.varieties as {
-            variety_id: number;
-            item_cd: number;
-            varieties: Record<string, string>;
-            unit_price: number;
-            selling_price: number;
-            max_discount_percent: number;
-          }[];
-          const dbStocks = (Array.isArray(varData?.stocks) ? varData.stocks : []) as {
-            variety_id: number;
-            qty: number;
-          }[];
+        const dbItems = (Array.isArray(varData?.items) ? varData.items : []) as {
+          item_cd: number;
+          en: string;
+          ar: string;
+          category_cd: number;
+          brand_cd: number;
+          unit_cd: number;
+          tax_rate: number;
+          item_status_cd: number;
+          bar_cd: string | null;
+          image_url: string | null;
+        }[];
+        const dbVarieties = (
+          Array.isArray(varData?.varieties) ? varData.varieties : []
+        ) as {
+          variety_id: number;
+          item_cd: number;
+          varieties: Record<string, string>;
+          unit_price: number;
+          selling_price: number;
+          max_discount_percent: number;
+        }[];
+        const dbStocks = (Array.isArray(varData?.stocks) ? varData.stocks : []) as {
+          variety_id: number;
+          qty: number;
+        }[];
 
-          setItems((prev) =>
-            prev.map((item) => {
+        if (dbItems.length > 0 || dbVarieties.length > 0) {
+          setItems((prev) => {
+            const merged = prev.map((item) => {
+              const dbRow = dbItems.find((d) => Number(d.item_cd) === item.item_cd);
+              if (!dbRow) return item;
+              const catObj = loadedCategories.find(
+                (c) => c.id === Number(dbRow.category_cd)
+              );
+              const parentId = catObj?.parent_id
+                ? String(catObj.parent_id)
+                : String(dbRow.category_cd);
+              const bObj = loadedBrands.find(
+                (b) => Number(b.brand_cd ?? b.id) === Number(dbRow.brand_cd)
+              );
+              return {
+                ...item,
+                en: dbRow.en || item.en,
+                ar: dbRow.ar || item.ar,
+                category_cd: String(dbRow.category_cd),
+                parent_category_id: parentId,
+                category_name: catObj?.en || item.category_name,
+                brand_cd: String(dbRow.brand_cd),
+                brand_name: bObj?.en || bObj?.name || item.brand_name,
+                unit_cd: String(dbRow.unit_cd),
+                tax_rate: String(dbRow.tax_rate ?? item.tax_rate),
+                bar_cd: dbRow.bar_cd ?? item.bar_cd,
+                image_url: dbRow.image_url ?? item.image_url,
+              };
+            });
+
+            for (const dbRow of dbItems) {
+              if (merged.some((m) => m.item_cd === Number(dbRow.item_cd))) continue;
+              const catObj = loadedCategories.find(
+                (c) => c.id === Number(dbRow.category_cd)
+              );
+              const bObj = loadedBrands.find(
+                (b) => Number(b.brand_cd ?? b.id) === Number(dbRow.brand_cd)
+              );
+              merged.push({
+                item_cd: Number(dbRow.item_cd),
+                bar_cd: dbRow.bar_cd || '',
+                en: dbRow.en,
+                ar: dbRow.ar || dbRow.en,
+                parent_category_id: catObj?.parent_id
+                  ? String(catObj.parent_id)
+                  : String(dbRow.category_cd),
+                category_cd: String(dbRow.category_cd),
+                category_name: catObj?.en || String(dbRow.category_cd),
+                description: '',
+                brand_cd: String(dbRow.brand_cd),
+                brand_name: bObj?.en || bObj?.name || String(dbRow.brand_cd),
+                supplier_name: 'ABC',
+                unit_cd: String(dbRow.unit_cd),
+                tax_rate: String(dbRow.tax_rate ?? 0),
+                unit_price: '0',
+                selling_price: '0',
+                max_discount_percent: '0',
+                status: dbRow.item_status_cd === 1 ? 'Active' : 'Inactive',
+                image_url: dbRow.image_url || '',
+                variant_label: 'Size',
+                variant_value: 'STANDARD',
+                qty: '0',
+                store_name: 'test1',
+                store_name_ar: 'test1',
+                branch_name: 'Head Office',
+                in_store_sale: true,
+                online_order: true,
+                delivery_fulfillment: true,
+              });
+            }
+
+            return merged.map((item) => {
               const matching = dbVarieties.filter(
                 (v) => Number(v.item_cd) === item.item_cd
               );
@@ -363,8 +455,8 @@ export function VendorProducts() {
                 };
               });
               return { ...item, savedVariants: mapped };
-            })
-          );
+            });
+          });
         }
       })
       .catch(() => {
@@ -887,6 +979,27 @@ export function VendorProducts() {
     }
 
     resetOtherBrandAndUnit();
+
+    try {
+      await fetch('/api/variants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'item',
+          itemCd: saved.item_cd,
+          en: saved.en,
+          ar: saved.ar,
+          categoryCd: Number(saved.category_cd) || 1,
+          brandCd: Number(saved.brand_cd) || 1,
+          unitCd: Number(saved.unit_cd) || 5,
+          taxRate: Number(saved.tax_rate) || 0,
+          barCd: saved.bar_cd,
+          imageUrl: saved.image_url,
+        }),
+      });
+    } catch {
+      // keep local state update
+    }
 
     if (isAddingNew) {
       setItems((prev) => [saved, ...prev]);

@@ -281,6 +281,40 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'New Category name is required.' });
       }
 
+      // Reuse existing category_ref row if (parent_id, en) already exists
+      const parentFilter = parentId ? `parent_id=eq.${parentId}` : 'parent_id=is.null';
+      const existingCatRes = await supabaseFetch(
+        `category_ref?${parentFilter}&en=ilike.${encodeURIComponent(en)}&select=id,parent_id,en,ar,variant_one_name,variant_two_name,variant_one_multiple,variant_two_multiple,approved&limit=1`,
+        { schema: 'inv' }
+      );
+      if (existingCatRes.ok) {
+        const existingCats = await existingCatRes.json();
+        if (Array.isArray(existingCats) && existingCats[0]) {
+          let existingCat = existingCats[0];
+          if (variantOneName || variantTwoName) {
+            const patchRes = await supabaseFetch(
+              `category_ref?id=eq.${existingCat.id}`,
+              {
+                schema: 'inv',
+                method: 'PATCH',
+                headers: { Prefer: 'return=representation' },
+                body: JSON.stringify({
+                  ...(variantOneName ? { variant_one_name: variantOneName } : {}),
+                  ...(variantTwoName ? { variant_two_name: variantTwoName } : {}),
+                }),
+              }
+            );
+            if (patchRes.ok) {
+              const patched = await patchRes.json();
+              if (Array.isArray(patched) && patched[0]) {
+                existingCat = patched[0];
+              }
+            }
+          }
+          return res.status(200).json({ category: existingCat });
+        }
+      }
+
       const insertRes = await supabaseFetch('category_ref', {
         schema: 'inv',
         method: 'POST',
