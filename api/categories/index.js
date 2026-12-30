@@ -87,6 +87,20 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'New Brand name is required.' });
         }
         const categoryCd = body.categoryCd ? Number(body.categoryCd) : 1;
+        const resolvedCatCd =
+          Number.isFinite(categoryCd) && categoryCd > 0 ? categoryCd : 1;
+
+        const existingBrandRes = await supabaseFetch(
+          `brand_ref?category_cd=eq.${resolvedCatCd}&en=ilike.${encodeURIComponent(en)}&select=brand_cd,en,ar,category_cd,approved&limit=1`,
+          { schema: 'inv' }
+        );
+        if (existingBrandRes.ok) {
+          const existingBrands = await existingBrandRes.json();
+          if (Array.isArray(existingBrands) && existingBrands[0]) {
+            return res.status(200).json({ brand: existingBrands[0] });
+          }
+        }
+
         const insertRes = await supabaseFetch('brand_ref', {
           schema: 'inv',
           method: 'POST',
@@ -94,7 +108,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             en,
             ar,
-            category_cd: Number.isFinite(categoryCd) && categoryCd > 0 ? categoryCd : 1,
+            category_cd: resolvedCatCd,
             approved: 1,
           }),
         });
@@ -116,6 +130,16 @@ export default async function handler(req, res) {
       if (entity === 'unit') {
         if (!en) {
           return res.status(400).json({ error: 'New Unit name is required.' });
+        }
+        const existingUnitRes = await supabaseFetch(
+          `unit_ref?en=ilike.${encodeURIComponent(en)}&select=unit_cd,en,ar&limit=1`,
+          { schema: 'inv' }
+        );
+        if (existingUnitRes.ok) {
+          const existingUnits = await existingUnitRes.json();
+          if (Array.isArray(existingUnits) && existingUnits[0]) {
+            return res.status(200).json({ unit: existingUnits[0] });
+          }
         }
         const insertRes = await supabaseFetch('unit_ref', {
           schema: 'inv',
