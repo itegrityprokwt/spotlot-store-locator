@@ -244,23 +244,13 @@ export function VendorProducts() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<RightTab>('stores');
 
-  // New Category / Sub-category ("Other") fields
+  // New Category / Sub-category / Brand / Unit ("Other") same-line fields
   const [newCategoryEn, setNewCategoryEn] = useState('');
-  const [newCategoryAr, setNewCategoryAr] = useState('');
-  const [newVariantOne, setNewVariantOne] = useState('');
-  const [newVariantTwo, setNewVariantTwo] = useState('');
-  const [newCategoryUnit, setNewCategoryUnit] = useState('');
-  const [newImageRatio, setNewImageRatio] = useState('');
-
-  // New Brand / Unit ("Other") fields
+  const [newSubCategoryEn, setNewSubCategoryEn] = useState('');
   const [newBrandEn, setNewBrandEn] = useState('');
-  const [newBrandAr, setNewBrandAr] = useState('');
   const [newUnitEn, setNewUnitEn] = useState('');
-  const [newUnitAr, setNewUnitAr] = useState('');
   const [newVariantOneEn, setNewVariantOneEn] = useState('');
-  const [newVariantOneAr, setNewVariantOneAr] = useState('');
   const [newVariantTwoEn, setNewVariantTwoEn] = useState('');
-  const [newVariantTwoAr, setNewVariantTwoAr] = useState('');
 
   // New Variant Value ("Other") inside + popover
   const [otherVariantSlot, setOtherVariantSlot] = useState<1 | 2 | null>(null);
@@ -517,22 +507,14 @@ export function VendorProducts() {
 
   const resetNewCategoryFields = () => {
     setNewCategoryEn('');
-    setNewCategoryAr('');
-    setNewVariantOne('');
-    setNewVariantTwo('');
-    setNewCategoryUnit('');
-    setNewImageRatio('');
+    setNewSubCategoryEn('');
     setNewVariantOneEn('');
-    setNewVariantOneAr('');
     setNewVariantTwoEn('');
-    setNewVariantTwoAr('');
   };
 
   const resetOtherBrandAndUnit = () => {
     setNewBrandEn('');
-    setNewBrandAr('');
     setNewUnitEn('');
-    setNewUnitAr('');
   };
 
   const handleSave = async () => {
@@ -546,70 +528,27 @@ export function VendorProducts() {
 
     if ((isOtherParent || isOtherSub) && newCategoryEn.trim()) {
       const catEn = newCategoryEn.trim();
-      const catAr = newCategoryAr.trim() || catEn;
       const parentIdNum =
         isOtherSub && !isOtherParent && draft.parent_category_id
           ? Number(draft.parent_category_id)
           : null;
 
-      let createdCat: CategoryRef = {
-        id: categories.reduce((m, c) => Math.max(m, c.id), 0) + 1,
-        parent_id: parentIdNum,
-        en: catEn,
-        ar: catAr,
-        approved: 1,
-      };
+      let resolvedV1: number | null = null;
+      let resolvedV2: number | null = null;
 
-      let resolvedV1 =
-        newVariantOne && newVariantOne !== 'other' ? Number(newVariantOne) : null;
-      let resolvedV2 =
-        newVariantTwo && newVariantTwo !== 'other' ? Number(newVariantTwo) : null;
-
-      if (newVariantOne === 'other' && newVariantOneEn.trim()) {
-        const vEn = newVariantOneEn.trim();
-        const vAr = newVariantOneAr.trim() || vEn;
+      const createVariantNameIfProvided = async (
+        nameEn: string,
+        fallbackOffset: number
+      ): Promise<number | null> => {
+        const cleanV = nameEn.trim();
+        if (!cleanV) return null;
         let createdVn: VariantNameRef = {
           variant_name_cd:
-            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) + 1,
-          variant_name: vEn,
-          en: vEn,
-          ar: vAr,
-          unit_cd: newCategoryUnit ? Number(newCategoryUnit) : null,
-        };
-        try {
-          const vRes = await fetch('/api/categories', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              entity: 'variant_name',
-              en: vEn,
-              ar: vAr,
-              variantName: vEn,
-              unitCd: newCategoryUnit ? Number(newCategoryUnit) : null,
-            }),
-          });
-          if (vRes.ok) {
-            const vData = await vRes.json();
-            if (vData?.variantName) {
-              createdVn = vData.variantName as VariantNameRef;
-            }
-          }
-        } catch {
-          // fallback
-        }
-        setVariantNames((prev) => [...prev, createdVn]);
-        resolvedV1 = createdVn.variant_name_cd;
-      }
-
-      if (newVariantTwo === 'other' && newVariantTwoEn.trim()) {
-        const vEn = newVariantTwoEn.trim();
-        const vAr = newVariantTwoAr.trim() || vEn;
-        let createdVn: VariantNameRef = {
-          variant_name_cd:
-            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) + 2,
-          variant_name: vEn,
-          en: vEn,
-          ar: vAr,
+            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) +
+            fallbackOffset,
+          variant_name: cleanV,
+          en: cleanV,
+          ar: cleanV,
           unit_cd: null,
         };
         try {
@@ -618,9 +557,9 @@ export function VendorProducts() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               entity: 'variant_name',
-              en: vEn,
-              ar: vAr,
-              variantName: vEn,
+              en: cleanV,
+              ar: cleanV,
+              variantName: cleanV,
             }),
           });
           if (vRes.ok) {
@@ -633,8 +572,21 @@ export function VendorProducts() {
           // fallback
         }
         setVariantNames((prev) => [...prev, createdVn]);
-        resolvedV2 = createdVn.variant_name_cd;
-      }
+        return createdVn.variant_name_cd;
+      };
+
+      resolvedV1 = await createVariantNameIfProvided(newVariantOneEn, 1);
+      resolvedV2 = await createVariantNameIfProvided(newVariantTwoEn, 2);
+
+      let createdCat: CategoryRef = {
+        id: categories.reduce((m, c) => Math.max(m, c.id), 0) + 1,
+        parent_id: parentIdNum,
+        en: catEn,
+        ar: catEn,
+        variant_one_name: resolvedV1,
+        variant_two_name: resolvedV2,
+        approved: 1,
+      };
 
       try {
         const res = await fetch('/api/categories', {
@@ -643,39 +595,82 @@ export function VendorProducts() {
           body: JSON.stringify({
             parentId: parentIdNum,
             en: catEn,
-            ar: catAr,
+            ar: catEn,
             variantOneName: resolvedV1,
             variantTwoName: resolvedV2,
-            unitCd: newCategoryUnit ? Number(newCategoryUnit) : null,
-            imageRatio: newImageRatio ? Number(newImageRatio) : null,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data?.category) {
-            createdCat = data.category as CategoryRef;
-          }
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setSaveNotice(data?.error || 'Failed to create category.');
+          return;
         }
-      } catch {
-        // fallback to local createdCat
+        if (data?.category) {
+          createdCat = data.category as CategoryRef;
+        }
+      } catch (error) {
+        setSaveNotice(
+          error instanceof Error ? error.message : 'Network error creating category.'
+        );
+        return;
       }
 
-      setCategories((prev) => [...prev, createdCat]);
+      const newlyAddedCats: CategoryRef[] = [createdCat];
+      let finalCat = createdCat;
+
+      // Optional sub-category entered when creating a new parent category
+      if (isOtherParent && newSubCategoryEn.trim()) {
+        const subEn = newSubCategoryEn.trim();
+        let createdSub: CategoryRef = {
+          id: Math.max(createdCat.id, ...categories.map((c) => c.id)) + 1,
+          parent_id: createdCat.id,
+          en: subEn,
+          ar: subEn,
+          variant_one_name: resolvedV1,
+          variant_two_name: resolvedV2,
+          approved: 1,
+        };
+        try {
+          const subRes = await fetch('/api/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              parentId: createdCat.id,
+              en: subEn,
+              ar: subEn,
+              variantOneName: resolvedV1,
+              variantTwoName: resolvedV2,
+            }),
+          });
+          if (subRes.ok) {
+            const subData = await subRes.json();
+            if (subData?.category) {
+              createdSub = subData.category as CategoryRef;
+            }
+          }
+        } catch {
+          // fallback
+        }
+        newlyAddedCats.push(createdSub);
+        finalCat = createdSub;
+      }
+
+      setCategories((prev) => [...prev, ...newlyAddedCats]);
       saved = {
         ...saved,
         parent_category_id:
-          createdCat.parent_id !== null
-            ? String(createdCat.parent_id)
-            : String(createdCat.id),
-        category_cd: String(createdCat.id),
-        category_name: createdCat.en,
+          finalCat.parent_id !== null
+            ? String(finalCat.parent_id)
+            : String(finalCat.id),
+        category_cd: String(finalCat.id),
+        category_name: finalCat.en,
       };
       resetNewCategoryFields();
     }
 
     if (draft.brand_cd === 'other' && newBrandEn.trim()) {
       const bEn = newBrandEn.trim();
-      const bAr = newBrandAr.trim() || bEn;
+      const bAr = bEn;
       let createdBrand: BrandRef = {
         brand_cd:
           brands.reduce((m, b) => Math.max(m, Number(b.brand_cd ?? b.id ?? 0)), 0) +
@@ -720,7 +715,7 @@ export function VendorProducts() {
 
     if (draft.unit_cd === 'other' && newUnitEn.trim()) {
       const uEn = newUnitEn.trim();
-      const uAr = newUnitAr.trim() || uEn;
+      const uAr = uEn;
       let createdUnit: UnitRef = {
         unit_cd: units.reduce((m, u) => Math.max(m, u.unit_cd), 0) + 1,
         en: uEn,
@@ -1234,43 +1229,127 @@ export function VendorProducts() {
                   <span className="aman-info-row__label">Category</span>
                   {isEditing ? (
                     activeData.parent_category_id === 'other' ? (
-                      <select
-                        className="aman-inline-input"
-                        aria-label="Category"
-                        value="other"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val !== 'other') {
+                      <div className="aman-inline-other-row">
+                        <input
+                          type="text"
+                          className="aman-inline-input"
+                          placeholder="New category"
+                          value={newCategoryEn}
+                          onChange={(e) => setNewCategoryEn(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="aman-inline-clear-btn"
+                          aria-label="Back to category list"
+                          onClick={() => {
                             resetNewCategoryFields();
+                            const firstParent = parentCategories[0];
+                            const firstSub = firstParent
+                              ? categories.find((c) => c.parent_id === firstParent.id)
+                              : undefined;
+                            setDraft((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    parent_category_id: firstParent
+                                      ? String(firstParent.id)
+                                      : '',
+                                    category_cd: firstSub
+                                      ? String(firstSub.id)
+                                      : firstParent
+                                        ? String(firstParent.id)
+                                        : '',
+                                  }
+                                : prev
+                            );
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : activeData.category_cd === 'other' ? (
+                      <div className="aman-category-pair">
+                        <select
+                          className="aman-inline-input"
+                          aria-label="Category"
+                          value={activeData.parent_category_id}
+                          onChange={(e) => {
+                            const nextParentId = e.target.value;
+                            if (nextParentId === 'other') {
+                              resetNewCategoryFields();
+                              setDraft((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      parent_category_id: 'other',
+                                      category_cd: 'other',
+                                    }
+                                  : prev
+                              );
+                              return;
+                            }
                             const matchingSubs = categories.filter(
-                              (c) => String(c.parent_id) === val
+                              (c) => String(c.parent_id) === nextParentId
                             );
                             const firstSub = matchingSubs[0];
                             const parentObj = categories.find(
-                              (c) => String(c.id) === val
+                              (c) => String(c.id) === nextParentId
                             );
                             setDraft((prev) =>
                               prev
                                 ? {
                                     ...prev,
-                                    parent_category_id: val,
-                                    category_cd: firstSub ? String(firstSub.id) : val,
+                                    parent_category_id: nextParentId,
+                                    category_cd: firstSub
+                                      ? String(firstSub.id)
+                                      : nextParentId,
                                     category_name:
                                       firstSub?.en || parentObj?.en || prev.category_name,
                                   }
                                 : prev
                             );
-                          }
-                        }}
-                      >
-                        <option value="">Select</option>
-                        {parentCategories.map((cat) => (
-                          <option key={cat.id} value={String(cat.id)}>
-                            {cat.en}
-                          </option>
-                        ))}
-                        <option value="other">Other</option>
-                      </select>
+                          }}
+                        >
+                          <option value="">Select</option>
+                          {parentCategories.map((cat) => (
+                            <option key={cat.id} value={String(cat.id)}>
+                              {cat.en}
+                            </option>
+                          ))}
+                          <option value="other">Other</option>
+                        </select>
+
+                        <div className="aman-inline-other-row">
+                          <input
+                            type="text"
+                            className="aman-inline-input"
+                            placeholder="New sub category"
+                            value={newCategoryEn}
+                            onChange={(e) => setNewCategoryEn(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="aman-inline-clear-btn"
+                            aria-label="Back to sub category list"
+                            onClick={() => {
+                              resetNewCategoryFields();
+                              const firstSub = subCategories[0];
+                              setDraft((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      category_cd: firstSub
+                                        ? String(firstSub.id)
+                                        : prev.parent_category_id,
+                                    }
+                                  : prev
+                              );
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
                     ) : (
                       <div className="aman-category-pair">
                         <select
@@ -1304,7 +1383,9 @@ export function VendorProducts() {
                                 ? {
                                     ...prev,
                                     parent_category_id: nextParentId,
-                                    category_cd: firstSub ? String(firstSub.id) : nextParentId,
+                                    category_cd: firstSub
+                                      ? String(firstSub.id)
+                                      : nextParentId,
                                     category_name:
                                       firstSub?.en || parentObj?.en || prev.category_name,
                                   }
@@ -1365,149 +1446,18 @@ export function VendorProducts() {
                   )}
                 </div>
 
-                {isEditing &&
-                  (activeData.parent_category_id === 'other' ||
-                    activeData.category_cd === 'other') && (
-                    <>
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">New Category</span>
-                        <input
-                          type="text"
-                          className="aman-inline-input"
-                          value={newCategoryEn}
-                          onChange={(e) => setNewCategoryEn(e.target.value)}
-                          placeholder="English"
-                        />
-                      </div>
-
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">New Category Ar</span>
-                        <input
-                          type="text"
-                          dir="rtl"
-                          className="aman-inline-input"
-                          value={newCategoryAr}
-                          onChange={(e) => setNewCategoryAr(e.target.value)}
-                          placeholder="عربي"
-                        />
-                      </div>
-
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">Variant One Name</span>
-                        <select
-                          className="aman-inline-input"
-                          value={newVariantOne}
-                          onChange={(e) => setNewVariantOne(e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {variantNames.map((v) => (
-                            <option key={v.variant_name_cd} value={String(v.variant_name_cd)}>
-                              {v.variant_name}
-                            </option>
-                          ))}
-                          <option value="other">Other</option>
-                        </select>
-                      </div>
-
-                      {newVariantOne === 'other' && (
-                        <>
-                          <div className="aman-info-row">
-                            <span className="aman-info-row__label">New Variant 1</span>
-                            <input
-                              type="text"
-                              className="aman-inline-input"
-                              placeholder="English"
-                              value={newVariantOneEn}
-                              onChange={(e) => setNewVariantOneEn(e.target.value)}
-                            />
-                          </div>
-                          <div className="aman-info-row">
-                            <span className="aman-info-row__label">New Variant 1 Ar</span>
-                            <input
-                              type="text"
-                              dir="rtl"
-                              className="aman-inline-input"
-                              placeholder="عربي"
-                              value={newVariantOneAr}
-                              onChange={(e) => setNewVariantOneAr(e.target.value)}
-                            />
-                          </div>
-                        </>
-                      )}
-
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">Variant Two Name</span>
-                        <select
-                          className="aman-inline-input"
-                          value={newVariantTwo}
-                          onChange={(e) => setNewVariantTwo(e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {variantNames.map((v) => (
-                            <option key={v.variant_name_cd} value={String(v.variant_name_cd)}>
-                              {v.variant_name}
-                            </option>
-                          ))}
-                          <option value="other">Other</option>
-                        </select>
-                      </div>
-
-                      {newVariantTwo === 'other' && (
-                        <>
-                          <div className="aman-info-row">
-                            <span className="aman-info-row__label">New Variant 2</span>
-                            <input
-                              type="text"
-                              className="aman-inline-input"
-                              placeholder="English"
-                              value={newVariantTwoEn}
-                              onChange={(e) => setNewVariantTwoEn(e.target.value)}
-                            />
-                          </div>
-                          <div className="aman-info-row">
-                            <span className="aman-info-row__label">New Variant 2 Ar</span>
-                            <input
-                              type="text"
-                              dir="rtl"
-                              className="aman-inline-input"
-                              placeholder="عربي"
-                              value={newVariantTwoAr}
-                              onChange={(e) => setNewVariantTwoAr(e.target.value)}
-                            />
-                          </div>
-                        </>
-                      )}
-
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">Category Unit</span>
-                        <select
-                          className="aman-inline-input"
-                          value={newCategoryUnit}
-                          onChange={(e) => setNewCategoryUnit(e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          {units.map((u) => (
-                            <option key={u.unit_cd} value={String(u.unit_cd)}>
-                              {u.en}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="aman-info-row">
-                        <span className="aman-info-row__label">Image Ratio</span>
-                        <select
-                          className="aman-inline-input"
-                          value={newImageRatio}
-                          onChange={(e) => setNewImageRatio(e.target.value)}
-                        >
-                          <option value="">Select</option>
-                          <option value="1">Square</option>
-                          <option value="2">Rectangle</option>
-                        </select>
-                      </div>
-                    </>
-                  )}
+                {isEditing && activeData.parent_category_id === 'other' && (
+                  <div className="aman-info-row">
+                    <span className="aman-info-row__label">Sub Category</span>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      placeholder="New sub category (optional)"
+                      value={newSubCategoryEn}
+                      onChange={(e) => setNewSubCategoryEn(e.target.value)}
+                    />
+                  </div>
+                )}
 
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Description</span>
@@ -1532,40 +1482,73 @@ export function VendorProducts() {
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Brand</span>
                   {isEditing ? (
-                    <select
-                      className="aman-inline-input"
-                      aria-label="Brand"
-                      value={activeData.brand_cd}
-                      onChange={(e) => {
-                        const bObj = brands.find(
-                          (b) => String(b.brand_cd ?? b.id) === e.target.value
-                        );
-                        setDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                brand_cd: e.target.value,
-                                brand_name:
-                                  bObj?.en ||
-                                  bObj?.name ||
-                                  bObj?.brand_name ||
-                                  prev.brand_name,
-                              }
-                            : prev
-                        );
-                      }}
-                    >
-                      <option value="">Select</option>
-                      {brands.map((b) => {
-                        const code = String(b.brand_cd ?? b.id ?? '');
-                        return (
-                          <option key={code} value={code}>
-                            {b.en || b.name || b.brand_name || code}
-                          </option>
-                        );
-                      })}
-                      <option value="other">Other</option>
-                    </select>
+                    activeData.brand_cd === 'other' ? (
+                      <div className="aman-inline-other-row">
+                        <input
+                          type="text"
+                          className="aman-inline-input"
+                          placeholder="New brand"
+                          value={newBrandEn}
+                          onChange={(e) => setNewBrandEn(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="aman-inline-clear-btn"
+                          aria-label="Back to brand list"
+                          onClick={() => {
+                            setNewBrandEn('');
+                            const firstBrand = brands[0];
+                            setDraft((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    brand_cd: firstBrand
+                                      ? String(firstBrand.brand_cd ?? firstBrand.id ?? '')
+                                      : '',
+                                  }
+                                : prev
+                            );
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        className="aman-inline-input"
+                        aria-label="Brand"
+                        value={activeData.brand_cd}
+                        onChange={(e) => {
+                          const bObj = brands.find(
+                            (b) => String(b.brand_cd ?? b.id) === e.target.value
+                          );
+                          setDraft((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  brand_cd: e.target.value,
+                                  brand_name:
+                                    bObj?.en ||
+                                    bObj?.name ||
+                                    bObj?.brand_name ||
+                                    prev.brand_name,
+                                }
+                              : prev
+                          );
+                        }}
+                      >
+                        <option value="">Select</option>
+                        {brands.map((b) => {
+                          const code = String(b.brand_cd ?? b.id ?? '');
+                          return (
+                            <option key={code} value={code}>
+                              {b.en || b.name || b.brand_name || code}
+                            </option>
+                          );
+                        })}
+                        <option value="other">Other</option>
+                      </select>
+                    )
                   ) : (
                     <span className="aman-info-row__value">
                       {brands.find(
@@ -1582,53 +1565,58 @@ export function VendorProducts() {
                   )}
                 </div>
 
-                {isEditing && activeData.brand_cd === 'other' && (
-                  <>
-                    <div className="aman-info-row">
-                      <span className="aman-info-row__label">New Brand</span>
-                      <input
-                        type="text"
-                        className="aman-inline-input"
-                        placeholder="English"
-                        value={newBrandEn}
-                        onChange={(e) => setNewBrandEn(e.target.value)}
-                      />
-                    </div>
-                    <div className="aman-info-row">
-                      <span className="aman-info-row__label">New Brand Ar</span>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        className="aman-inline-input"
-                        placeholder="عربي"
-                        value={newBrandAr}
-                        onChange={(e) => setNewBrandAr(e.target.value)}
-                      />
-                    </div>
-                  </>
-                )}
-
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Unit</span>
                   {isEditing ? (
-                    <select
-                      className="aman-inline-input"
-                      aria-label="Unit"
-                      value={activeData.unit_cd}
-                      onChange={(e) =>
-                        setDraft((prev) =>
-                          prev ? { ...prev, unit_cd: e.target.value } : prev
-                        )
-                      }
-                    >
-                      <option value="">Select</option>
-                      {units.map((u) => (
-                        <option key={u.unit_cd} value={String(u.unit_cd)}>
-                          {u.en}
-                        </option>
-                      ))}
-                      <option value="other">Other</option>
-                    </select>
+                    activeData.unit_cd === 'other' ? (
+                      <div className="aman-inline-other-row">
+                        <input
+                          type="text"
+                          className="aman-inline-input"
+                          placeholder="New unit"
+                          value={newUnitEn}
+                          onChange={(e) => setNewUnitEn(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="aman-inline-clear-btn"
+                          aria-label="Back to unit list"
+                          onClick={() => {
+                            setNewUnitEn('');
+                            const firstUnit = units[0];
+                            setDraft((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    unit_cd: firstUnit ? String(firstUnit.unit_cd) : '',
+                                  }
+                                : prev
+                            );
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        className="aman-inline-input"
+                        aria-label="Unit"
+                        value={activeData.unit_cd}
+                        onChange={(e) =>
+                          setDraft((prev) =>
+                            prev ? { ...prev, unit_cd: e.target.value } : prev
+                          )
+                        }
+                      >
+                        <option value="">Select</option>
+                        {units.map((u) => (
+                          <option key={u.unit_cd} value={String(u.unit_cd)}>
+                            {u.en}
+                          </option>
+                        ))}
+                        <option value="other">Other</option>
+                      </select>
+                    )
                   ) : (
                     <span className="aman-info-row__value">
                       {units.find((u) => String(u.unit_cd) === activeData.unit_cd)
@@ -1636,32 +1624,6 @@ export function VendorProducts() {
                     </span>
                   )}
                 </div>
-
-                {isEditing && activeData.unit_cd === 'other' && (
-                  <>
-                    <div className="aman-info-row">
-                      <span className="aman-info-row__label">New Unit</span>
-                      <input
-                        type="text"
-                        className="aman-inline-input"
-                        placeholder="English"
-                        value={newUnitEn}
-                        onChange={(e) => setNewUnitEn(e.target.value)}
-                      />
-                    </div>
-                    <div className="aman-info-row">
-                      <span className="aman-info-row__label">New Unit Ar</span>
-                      <input
-                        type="text"
-                        dir="rtl"
-                        className="aman-inline-input"
-                        placeholder="عربي"
-                        value={newUnitAr}
-                        onChange={(e) => setNewUnitAr(e.target.value)}
-                      />
-                    </div>
-                  </>
-                )}
 
                 <div className="aman-info-row">
                   <span className="aman-info-row__label">Tax Rate</span>
@@ -1849,7 +1811,47 @@ export function VendorProducts() {
 
               <div className="aman-item-title-block">{activeData.en}</div>
 
-              <div className="aman-saved-variants-chips">
+              {isEditing &&
+              (activeData.parent_category_id === 'other' ||
+                activeData.category_cd === 'other') ? (
+                <div className="aman-new-variant-card">
+                  <div className="aman-new-variant-card__title">
+                    Product Variants
+                  </div>
+                  <p className="aman-product-variants-helper">
+                    If products in this category come in different options, such as
+                    color, size, weight, or packaging type, specify the names of
+                    these options below. If no such options are needed, leave the
+                    fields blank.
+                  </p>
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Variant 1 (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      placeholder="e.g. Color"
+                      value={newVariantOneEn}
+                      onChange={(e) => setNewVariantOneEn(e.target.value)}
+                    />
+                  </div>
+                  <div className="aman-variant-field">
+                    <label className="aman-variant-field__label">
+                      Variant 2 (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      className="aman-inline-input"
+                      placeholder="e.g. Size"
+                      value={newVariantTwoEn}
+                      onChange={(e) => setNewVariantTwoEn(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="aman-saved-variants-chips">
                 {activeVariantDefs.map((slotDef) => {
                   const val = slotDef.slot === 1 ? variantOneVal : variantTwoVal;
                   const isDropdownOpen = openVariantSlot === slotDef.slot;
@@ -2181,6 +2183,8 @@ export function VendorProducts() {
                   </div>
                 );
               })()}
+                </>
+              )}
 
               <div className="aman-qty-card">
                 <div className="aman-qty-card__head">
