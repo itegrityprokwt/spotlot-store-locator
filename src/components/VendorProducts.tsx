@@ -266,6 +266,7 @@ export function VendorProducts() {
   const [variantOneVal, setVariantOneVal] = useState('');
   const [variantTwoVal, setVariantTwoVal] = useState('');
   const [openVariantSlot, setOpenVariantSlot] = useState<1 | 2 | null>(null);
+  const [isEditingVariants, setIsEditingVariants] = useState(false);
   const [variantSupplierPrice, setVariantSupplierPrice] = useState('');
   const [variantSellingPrice, setVariantSellingPrice] = useState('');
   const [variantDiscount, setVariantDiscount] = useState('');
@@ -457,6 +458,7 @@ export function VendorProducts() {
     setVariantOneVal('');
     setVariantTwoVal('');
     setOpenVariantSlot(null);
+    setIsEditingVariants(false);
     setVariantSupplierPrice(item.unit_price || '');
     setVariantSellingPrice(item.selling_price || '');
     setVariantDiscount(item.max_discount_percent || '');
@@ -2148,6 +2150,22 @@ export function VendorProducts() {
                 )
               ) : (
                 <>
+                  <div className="aman-variants-edit-bar">
+                    <button
+                      type="button"
+                      className={`aman-plain-icon-btn ${
+                        isEditingVariants ? 'aman-plain-icon-btn--active' : ''
+                      }`}
+                      onClick={() => {
+                        setIsEditingVariants((prev) => !prev);
+                        setOpenVariantSlot(null);
+                      }}
+                      title={isEditingVariants ? 'Done editing variants' : 'Edit variants'}
+                      aria-label="Edit variants"
+                    >
+                      <Pencil size={16} strokeWidth={1.9} />
+                    </button>
+                  </div>
                   <div className="aman-saved-variants-chips">
                 {activeVariantDefs.map((slotDef) => {
                   const val = slotDef.slot === 1 ? variantOneVal : variantTwoVal;
@@ -2172,7 +2190,8 @@ export function VendorProducts() {
                     ? slotDef.options.find((o) => String(o.variant_cd) === val)
                     : null;
                   const hasSelection = savedValues.length > 0 || Boolean(selectedOpt);
-                  const canAddMore = slotDef.allowMultiple || !hasSelection;
+                  const canAddMore =
+                    isEditingVariants && (slotDef.allowMultiple || !hasSelection);
 
                   const selectSlotValue = (nextVal: string) => {
                     const nextV1 = slotDef.slot === 1 ? nextVal : variantOneVal;
@@ -2353,7 +2372,7 @@ export function VendorProducts() {
                               }}
                             >
                               <span>{chipItem.formatted}</span>
-                              {isSelected && (
+                              {isSelected && isEditingVariants && (
                                 <span className="aman-variant-chip__close">×</span>
                               )}
                             </button>
@@ -2412,71 +2431,108 @@ export function VendorProducts() {
                       </div>
                     </div>
 
-                    <div className="aman-variant-price-grid">
-                      <div className="aman-variant-field">
-                        <label className="aman-variant-field__label">
-                          Supplier Price
-                        </label>
-                        <input
-                          type="text"
-                          className="aman-inline-input"
-                          value={variantSupplierPrice}
-                          onChange={(e) => setVariantSupplierPrice(e.target.value)}
-                          placeholder={activeData.unit_price || '0'}
-                        />
-                      </div>
-                      <div className="aman-variant-field">
-                        <label className="aman-variant-field__label">
-                          Selling price
-                        </label>
-                        <input
-                          type="text"
-                          className="aman-inline-input"
-                          value={variantSellingPrice}
-                          onChange={(e) => setVariantSellingPrice(e.target.value)}
-                          placeholder={activeData.selling_price || '0'}
-                        />
-                      </div>
-                      <div className="aman-variant-field">
-                        <label className="aman-variant-field__label">
-                          Discount %
-                        </label>
-                        <input
-                          type="text"
-                          className="aman-inline-input"
-                          value={variantDiscount}
-                          onChange={(e) => setVariantDiscount(e.target.value)}
-                          placeholder={activeData.max_discount_percent || '0'}
-                        />
-                      </div>
-                    </div>
+                    {isEditingVariants ? (
+                      <>
+                        <div className="aman-variant-price-grid">
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Supplier Price
+                            </label>
+                            <input
+                              type="text"
+                              className="aman-inline-input"
+                              value={variantSupplierPrice}
+                              onChange={(e) => setVariantSupplierPrice(e.target.value)}
+                              placeholder={activeData.unit_price || '0'}
+                            />
+                          </div>
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Selling price
+                            </label>
+                            <input
+                              type="text"
+                              className="aman-inline-input"
+                              value={variantSellingPrice}
+                              onChange={(e) => setVariantSellingPrice(e.target.value)}
+                              placeholder={activeData.selling_price || '0'}
+                            />
+                          </div>
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Discount %
+                            </label>
+                            <input
+                              type="text"
+                              className="aman-inline-input"
+                              value={variantDiscount}
+                              onChange={(e) => setVariantDiscount(e.target.value)}
+                              placeholder={activeData.max_discount_percent || '0'}
+                            />
+                          </div>
+                        </div>
 
-                    <div className="aman-variant-field">
-                      <label className="aman-variant-field__label">Qty</label>
-                      <input
-                        type="number"
-                        min="0"
-                        className="aman-inline-input"
-                        value={variantQty}
-                        onChange={(e) => setVariantQty(e.target.value)}
-                        placeholder="0"
-                      />
-                    </div>
+                        <div className="aman-variant-field">
+                          <label className="aman-variant-field__label">Qty</label>
+                          <input
+                            type="number"
+                            min="0"
+                            className="aman-inline-input"
+                            value={variantQty}
+                            onChange={(e) => setVariantQty(e.target.value)}
+                            placeholder="0"
+                          />
+                        </div>
 
-                    <div>
-                      <button
-                        type="button"
-                        className="aman-save-variant-btn"
-                        onClick={handleSaveOrUpdateVariant}
-                        disabled={savingVariant}
-                      >
-                        {savingVariant
-                          ? 'Saving...'
-                          : matchedSaved
-                            ? 'Update variant'
-                            : 'Save variant'}
-                      </button>
-                    </div>
+                        <div>
+                          <button
+                            type="button"
+                            className="aman-save-variant-btn"
+                            onClick={handleSaveOrUpdateVariant}
+                            disabled={savingVariant}
+                          >
+                            {savingVariant
+                              ? 'Saving...'
+                              : matchedSaved
+                                ? 'Update variant'
+                                : 'Save variant'}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="aman-variant-readonly-grid">
+                        <div className="aman-variant-field">
+                          <span className="aman-variant-field__label">
+                            Supplier Price
+                          </span>
+                          <span className="aman-variant-readonly-val">
+                            {variantSupplierPrice || activeData.unit_price || '0'}
+                          </span>
+                        </div>
+                        <div className="aman-variant-field">
+                          <span className="aman-variant-field__label">
+                            Selling price
+                          </span>
+                          <span className="aman-variant-readonly-val">
+                            {variantSellingPrice || activeData.selling_price || '0'}
+                          </span>
+                        </div>
+                        <div className="aman-variant-field">
+                          <span className="aman-variant-field__label">
+                            Discount %
+                          </span>
+                          <span className="aman-variant-readonly-val">
+                            {variantDiscount || activeData.max_discount_percent || '0'}
+                          </span>
+                        </div>
+                        <div className="aman-variant-field">
+                          <span className="aman-variant-field__label">Qty</span>
+                          <span className="aman-variant-readonly-val">
+                            {variantQty || '0'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
