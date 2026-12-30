@@ -573,23 +573,23 @@ export function VendorProducts() {
       bar_cd: '',
       en: '',
       ar: '',
-      parent_category_id: '1',
-      category_cd: '2',
-      category_name: 'Coka-cola',
+      parent_category_id: '',
+      category_cd: '',
+      category_name: '',
       description: '',
-      brand_cd: '1',
-      brand_name: 'SpotLot',
+      brand_cd: '',
+      brand_name: '',
       supplier_name: 'ABC',
-      unit_cd: '5',
-      tax_rate: '5',
-      unit_price: '1',
-      selling_price: '2',
-      max_discount_percent: '0',
+      unit_cd: '',
+      tax_rate: '',
+      unit_price: '',
+      selling_price: '',
+      max_discount_percent: '',
       status: 'Active',
       image_url: '',
-      variant_label: 'Size',
-      variant_value: 'LARGE',
-      qty: '10',
+      variant_label: '',
+      variant_value: '',
+      qty: '0',
       store_name: 'test1',
       store_name_ar: 'test1',
       branch_name: 'Head Office',
@@ -597,10 +597,13 @@ export function VendorProducts() {
       online_order: true,
       delivery_fulfillment: true,
     };
+    resetNewCategoryFields();
+    resetOtherBrandAndUnit();
     setDraft(emptyItem);
     setSelectedId(nextCode);
     setIsAddingNew(true);
     setIsEditing(true);
+    setIsEditingVariants(false);
     setSaveNotice(null);
   };
 
@@ -2070,7 +2073,11 @@ export function VendorProducts() {
                 </button>
               </div>
 
-              <div className="aman-item-title-block">{activeData.en}</div>
+              {(!isAddingNew ||
+                activeData.parent_category_id === 'other' ||
+                activeData.category_cd === 'other') && (
+                <div className="aman-item-title-block">{activeData.en}</div>
+              )}
 
               {isEditing &&
               (activeData.parent_category_id === 'other' ||
@@ -2261,7 +2268,7 @@ export function VendorProducts() {
                     </div>
                   </div>
                 )
-              ) : (
+              ) : isAddingNew ? null : (
                 <>
                   <div className="aman-variants-edit-bar">
                     <button
@@ -2652,7 +2659,8 @@ export function VendorProducts() {
                 </>
               )}
 
-              <div className="aman-qty-card">
+              {!isAddingNew && (
+                <div className="aman-qty-card">
                 <div className="aman-qty-card__head">
                   Total Qty • All variants:{' '}
                   <strong>
@@ -2730,7 +2738,8 @@ export function VendorProducts() {
                     </table>
                   );
                 })()}
-              </div>
+                </div>
+              )}
             </div>
           ) : activeTab === 'store' ? (
             <div className="aman-items-tab-body">
