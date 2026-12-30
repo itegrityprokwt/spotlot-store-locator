@@ -547,46 +547,38 @@ export function VendorProducts() {
       let resolvedV2: number | null = null;
 
       const createVariantNameIfProvided = async (
-        nameEn: string,
-        fallbackOffset: number
+        nameEn: string
       ): Promise<number | null> => {
         const cleanV = nameEn.trim();
         if (!cleanV) return null;
-        let createdVn: VariantNameRef = {
-          variant_name_cd:
-            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) +
-            fallbackOffset,
-          variant_name: cleanV,
-          en: cleanV,
-          ar: cleanV,
-          unit_cd: null,
-        };
-        try {
-          const vRes = await fetch('/api/categories', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              entity: 'variant_name',
-              en: cleanV,
-              ar: cleanV,
-              variantName: cleanV,
-            }),
-          });
-          if (vRes.ok) {
-            const vData = await vRes.json();
-            if (vData?.variantName) {
-              createdVn = vData.variantName as VariantNameRef;
-            }
-          }
-        } catch {
-          // fallback
+        const vRes = await fetch('/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            entity: 'variant_name',
+            en: cleanV,
+            ar: cleanV,
+            variantName: cleanV,
+          }),
+        });
+        const vData = await vRes.json().catch(() => null);
+        if (!vRes.ok || !vData?.variantName) {
+          throw new Error(vData?.error || `Failed to create variant "${cleanV}".`);
         }
+        const createdVn = vData.variantName as VariantNameRef;
         setVariantNames((prev) => [...prev, createdVn]);
         return createdVn.variant_name_cd;
       };
 
-      resolvedV1 = await createVariantNameIfProvided(newVariantOneEn, 1);
-      resolvedV2 = await createVariantNameIfProvided(newVariantTwoEn, 2);
+      try {
+        resolvedV1 = await createVariantNameIfProvided(newVariantOneEn);
+        resolvedV2 = await createVariantNameIfProvided(newVariantTwoEn);
+      } catch (error) {
+        setSaveNotice(
+          error instanceof Error ? error.message : 'Failed to create variant name.'
+        );
+        return;
+      }
 
       let createdCat: CategoryRef = {
         id: categories.reduce((m, c) => Math.max(m, c.id), 0) + 1,

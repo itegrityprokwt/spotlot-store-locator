@@ -143,17 +143,42 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'New Variant name is required.' });
         }
         const unitCd = body.unitCd ? Number(body.unitCd) : null;
-        const insertRes = await supabaseFetch('variant_name_ref', {
+        const payload = {
+          variant_name: String(body.variantName || en).trim(),
+          en,
+          ar,
+          unit_cd: unitCd,
+        };
+        let insertRes = await supabaseFetch('variant_name_ref', {
           schema: 'inv',
           method: 'POST',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({
-            variant_name: String(body.variantName || en).trim(),
-            en,
-            ar,
-            unit_cd: unitCd,
-          }),
+          body: JSON.stringify(payload),
         });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          if (errText.includes('23505')) {
+            const maxRes = await supabaseFetch(
+              'variant_name_ref?select=variant_name_cd&order=variant_name_cd.desc&limit=1',
+              { schema: 'inv' }
+            );
+            const maxRows = maxRes.ok ? await maxRes.json() : [];
+            const nextCd =
+              Array.isArray(maxRows) && maxRows[0]?.variant_name_cd
+                ? Number(maxRows[0].variant_name_cd) + 1
+                : 1;
+            insertRes = await supabaseFetch('variant_name_ref', {
+              schema: 'inv',
+              method: 'POST',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify({ ...payload, variant_name_cd: nextCd }),
+            });
+          } else {
+            return res
+              .status(502)
+              .json({ error: `Failed to create variant name: ${errText}` });
+          }
+        }
         if (!insertRes.ok) {
           const errText = await insertRes.text();
           return res
@@ -179,16 +204,41 @@ export default async function handler(req, res) {
             .status(400)
             .json({ error: 'Variant value and variantNameCd are required.' });
         }
-        const insertRes = await supabaseFetch('variant_ref', {
+        const payload = {
+          en,
+          ar,
+          variant_name_cd: variantNameCd,
+        };
+        let insertRes = await supabaseFetch('variant_ref', {
           schema: 'inv',
           method: 'POST',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({
-            en,
-            ar,
-            variant_name_cd: variantNameCd,
-          }),
+          body: JSON.stringify(payload),
         });
+        if (!insertRes.ok) {
+          const errText = await insertRes.text();
+          if (errText.includes('23505')) {
+            const maxRes = await supabaseFetch(
+              'variant_ref?select=variant_cd&order=variant_cd.desc&limit=1',
+              { schema: 'inv' }
+            );
+            const maxRows = maxRes.ok ? await maxRes.json() : [];
+            const nextCd =
+              Array.isArray(maxRows) && maxRows[0]?.variant_cd
+                ? Number(maxRows[0].variant_cd) + 1
+                : 1;
+            insertRes = await supabaseFetch('variant_ref', {
+              schema: 'inv',
+              method: 'POST',
+              headers: { Prefer: 'return=representation' },
+              body: JSON.stringify({ ...payload, variant_cd: nextCd }),
+            });
+          } else {
+            return res
+              .status(502)
+              .json({ error: `Failed to create variant value: ${errText}` });
+          }
+        }
         if (!insertRes.ok) {
           const errText = await insertRes.text();
           return res
