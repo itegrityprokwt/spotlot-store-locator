@@ -256,6 +256,7 @@ export function VendorProducts() {
   const [newVariantTwoValues, setNewVariantTwoValues] = useState<string[]>([]);
   const [newVariantOneValInput, setNewVariantOneValInput] = useState('');
   const [newVariantTwoValInput, setNewVariantTwoValInput] = useState('');
+  const [activeNewVarValSlot, setActiveNewVarValSlot] = useState<1 | 2 | null>(null);
 
   // New Variant Value ("Other") inside + popover
   const [otherVariantSlot, setOtherVariantSlot] = useState<1 | 2 | null>(null);
@@ -520,6 +521,7 @@ export function VendorProducts() {
     setNewVariantTwoValues([]);
     setNewVariantOneValInput('');
     setNewVariantTwoValInput('');
+    setActiveNewVarValSlot(null);
   };
 
   const resetOtherBrandAndUnit = () => {
@@ -917,8 +919,13 @@ export function VendorProducts() {
     const parentCat = categories.find(
       (c) => String(c.id) === activeData.parent_category_id
     );
-    const v1Id = subCat?.variant_one_name ?? parentCat?.variant_one_name ?? 4;
-    const v2Id = subCat?.variant_two_name ?? parentCat?.variant_two_name ?? 3;
+    const hasCatRecord = Boolean(subCat || parentCat);
+    const v1Id = hasCatRecord
+      ? (subCat?.variant_one_name ?? parentCat?.variant_one_name ?? null)
+      : 4;
+    const v2Id = hasCatRecord
+      ? (subCat?.variant_two_name ?? parentCat?.variant_two_name ?? null)
+      : 3;
     const v1Multiple = Boolean(
       subCat?.variant_one_multiple ?? parentCat?.variant_one_multiple ?? false
     );
@@ -2008,10 +2015,19 @@ export function VendorProducts() {
                 ) : (
                   <div className="aman-new-variant-values-box">
                     {newVariantOneEn.trim() && (
-                      <div className="aman-variant-value-entry-row">
-                        <span className="aman-variant-label">
-                          {newVariantOneEn.trim()}
-                        </span>
+                      <div className="aman-variant-row">
+                        <button
+                          type="button"
+                          className={`aman-variant-trigger ${
+                            activeNewVarValSlot === 1 ? 'aman-variant-trigger--open' : ''
+                          }`}
+                          onClick={() =>
+                            setActiveNewVarValSlot((prev) => (prev === 1 ? null : 1))
+                          }
+                        >
+                          <span>{newVariantOneEn.trim()}</span>
+                          <span className="aman-variant-trigger__plus">+</span>
+                        </button>
                         <div className="aman-variant-chips-group">
                           {newVariantOneValues.map((valText) => (
                             <button
@@ -2028,7 +2044,7 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          {newVariantOneValues.length === 0 && (
+                          {activeNewVarValSlot === 1 && (
                             <>
                               <input
                                 type="text"
@@ -2044,6 +2060,7 @@ export function VendorProducts() {
                                       setNewVariantOneValues((prev) => [...prev, clean]);
                                     }
                                     setNewVariantOneValInput('');
+                                    setActiveNewVarValSlot(null);
                                   }
                                 }}
                               />
@@ -2056,6 +2073,7 @@ export function VendorProducts() {
                                     setNewVariantOneValues((prev) => [...prev, clean]);
                                   }
                                   setNewVariantOneValInput('');
+                                  setActiveNewVarValSlot(null);
                                 }}
                               >
                                 Add
@@ -2067,10 +2085,19 @@ export function VendorProducts() {
                     )}
 
                     {newVariantTwoEn.trim() && (
-                      <div className="aman-variant-value-entry-row">
-                        <span className="aman-variant-label">
-                          {newVariantTwoEn.trim()}
-                        </span>
+                      <div className="aman-variant-row">
+                        <button
+                          type="button"
+                          className={`aman-variant-trigger ${
+                            activeNewVarValSlot === 2 ? 'aman-variant-trigger--open' : ''
+                          }`}
+                          onClick={() =>
+                            setActiveNewVarValSlot((prev) => (prev === 2 ? null : 2))
+                          }
+                        >
+                          <span>{newVariantTwoEn.trim()}</span>
+                          <span className="aman-variant-trigger__plus">+</span>
+                        </button>
                         <div className="aman-variant-chips-group">
                           {newVariantTwoValues.map((valText) => (
                             <button
@@ -2087,7 +2114,7 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          {newVariantTwoValues.length === 0 && (
+                          {activeNewVarValSlot === 2 && (
                             <>
                               <input
                                 type="text"
@@ -2103,6 +2130,7 @@ export function VendorProducts() {
                                       setNewVariantTwoValues((prev) => [...prev, clean]);
                                     }
                                     setNewVariantTwoValInput('');
+                                    setActiveNewVarValSlot(null);
                                   }
                                 }}
                               />
@@ -2115,6 +2143,7 @@ export function VendorProducts() {
                                     setNewVariantTwoValues((prev) => [...prev, clean]);
                                   }
                                   setNewVariantTwoValInput('');
+                                  setActiveNewVarValSlot(null);
                                 }}
                               >
                                 Add
