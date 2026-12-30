@@ -2028,36 +2028,40 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          <input
-                            type="text"
-                            className="aman-inline-input aman-variant-value-input"
-                            placeholder="Type a value and press Enter"
-                            value={newVariantOneValInput}
-                            onChange={(e) => setNewVariantOneValInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                const clean = newVariantOneValInput.trim();
-                                if (clean && !newVariantOneValues.includes(clean)) {
-                                  setNewVariantOneValues((prev) => [...prev, clean]);
-                                }
-                                setNewVariantOneValInput('');
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="aman-save-variant-btn"
-                            onClick={() => {
-                              const clean = newVariantOneValInput.trim();
-                              if (clean && !newVariantOneValues.includes(clean)) {
-                                setNewVariantOneValues((prev) => [...prev, clean]);
-                              }
-                              setNewVariantOneValInput('');
-                            }}
-                          >
-                            Add
-                          </button>
+                          {newVariantOneValues.length === 0 && (
+                            <>
+                              <input
+                                type="text"
+                                className="aman-inline-input aman-variant-value-input"
+                                placeholder="Type a value and press Enter"
+                                value={newVariantOneValInput}
+                                onChange={(e) => setNewVariantOneValInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const clean = newVariantOneValInput.trim();
+                                    if (clean && !newVariantOneValues.includes(clean)) {
+                                      setNewVariantOneValues((prev) => [...prev, clean]);
+                                    }
+                                    setNewVariantOneValInput('');
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="aman-save-variant-btn"
+                                onClick={() => {
+                                  const clean = newVariantOneValInput.trim();
+                                  if (clean && !newVariantOneValues.includes(clean)) {
+                                    setNewVariantOneValues((prev) => [...prev, clean]);
+                                  }
+                                  setNewVariantOneValInput('');
+                                }}
+                              >
+                                Add
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2083,36 +2087,40 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          <input
-                            type="text"
-                            className="aman-inline-input aman-variant-value-input"
-                            placeholder="Type a value and press Enter"
-                            value={newVariantTwoValInput}
-                            onChange={(e) => setNewVariantTwoValInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                const clean = newVariantTwoValInput.trim();
-                                if (clean && !newVariantTwoValues.includes(clean)) {
-                                  setNewVariantTwoValues((prev) => [...prev, clean]);
-                                }
-                                setNewVariantTwoValInput('');
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="aman-save-variant-btn"
-                            onClick={() => {
-                              const clean = newVariantTwoValInput.trim();
-                              if (clean && !newVariantTwoValues.includes(clean)) {
-                                setNewVariantTwoValues((prev) => [...prev, clean]);
-                              }
-                              setNewVariantTwoValInput('');
-                            }}
-                          >
-                            Add
-                          </button>
+                          {newVariantTwoValues.length === 0 && (
+                            <>
+                              <input
+                                type="text"
+                                className="aman-inline-input aman-variant-value-input"
+                                placeholder="Type a value and press Enter"
+                                value={newVariantTwoValInput}
+                                onChange={(e) => setNewVariantTwoValInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const clean = newVariantTwoValInput.trim();
+                                    if (clean && !newVariantTwoValues.includes(clean)) {
+                                      setNewVariantTwoValues((prev) => [...prev, clean]);
+                                    }
+                                    setNewVariantTwoValInput('');
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="aman-save-variant-btn"
+                                onClick={() => {
+                                  const clean = newVariantTwoValInput.trim();
+                                  if (clean && !newVariantTwoValues.includes(clean)) {
+                                    setNewVariantTwoValues((prev) => [...prev, clean]);
+                                  }
+                                  setNewVariantTwoValInput('');
+                                }}
+                              >
+                                Add
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
