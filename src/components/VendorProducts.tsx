@@ -251,6 +251,11 @@ export function VendorProducts() {
   const [newUnitEn, setNewUnitEn] = useState('');
   const [newVariantOneEn, setNewVariantOneEn] = useState('');
   const [newVariantTwoEn, setNewVariantTwoEn] = useState('');
+  const [newCategoryStep, setNewCategoryStep] = useState<'names' | 'values'>('names');
+  const [newVariantOneValues, setNewVariantOneValues] = useState<string[]>([]);
+  const [newVariantTwoValues, setNewVariantTwoValues] = useState<string[]>([]);
+  const [newVariantOneValInput, setNewVariantOneValInput] = useState('');
+  const [newVariantTwoValInput, setNewVariantTwoValInput] = useState('');
 
   // New Variant Value ("Other") inside + popover
   const [otherVariantSlot, setOtherVariantSlot] = useState<1 | 2 | null>(null);
@@ -510,6 +515,11 @@ export function VendorProducts() {
     setNewSubCategoryEn('');
     setNewVariantOneEn('');
     setNewVariantTwoEn('');
+    setNewCategoryStep('names');
+    setNewVariantOneValues([]);
+    setNewVariantTwoValues([]);
+    setNewVariantOneValInput('');
+    setNewVariantTwoValInput('');
   };
 
   const resetOtherBrandAndUnit = () => {
@@ -656,6 +666,131 @@ export function VendorProducts() {
       }
 
       setCategories((prev) => [...prev, ...newlyAddedCats]);
+
+      // Create any variant values added in Step 2 (inv.variant_ref)
+      const createVariantValues = async (
+        vals: string[],
+        variantNameCd: number | null
+      ) => {
+        if (!variantNameCd || vals.length === 0) return [];
+        const createdList: VariantValueRef[] = [];
+        for (const valText of vals) {
+          let createdVv: VariantValueRef = {
+            variant_cd:
+              variantValues.reduce((m, v) => Math.max(m, v.variant_cd), 0) +
+              createdList.length +
+              1,
+            en: valText,
+            ar: valText,
+            variant_name_cd: variantNameCd,
+          };
+          try {
+            const vvRes = await fetch('/api/categories', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                entity: 'variant_value',
+                en: valText,
+                ar: valText,
+                variantNameCd,
+              }),
+            });
+            if (vvRes.ok) {
+              const vvData = await vvRes.json();
+              if (vvData?.variantValue) {
+                createdVv = vvData.variantValue as VariantValueRef;
+              }
+            }
+          } catch {
+            // fallback
+          }
+          createdList.push(createdVv);
+        }
+        if (createdList.length > 0) {
+          setVariantValues((prev) => [...prev, ...createdList]);
+        }
+        return createdList;
+      };
+
+      const createdV1Vals = await createVariantValues(
+        newVariantOneValues,
+        resolvedV1
+      );
+      const createdV2Vals = await createVariantValues(
+        newVariantTwoValues,
+        resolvedV2
+      );
+
+      // Save variant combinations together with the item (if values were added)
+      const v1NameClean = newVariantOneEn.trim();
+      const v2NameClean = newVariantTwoEn.trim();
+      const newlySavedVariants: SavedVariant[] = [];
+
+      if (createdV1Vals.length > 0 || createdV2Vals.length > 0) {
+        const list1 = createdV1Vals.length > 0 ? createdV1Vals : [null];
+        const list2 = createdV2Vals.length > 0 ? createdV2Vals : [null];
+
+        for (const v1Opt of list1) {
+          for (const v2Opt of list2) {
+            const chips: SavedVariantChip[] = [];
+            const varietiesJson: Record<string, string> = {};
+            if (v1Opt && v1NameClean) {
+              chips.push({ label: v1NameClean, value: v1Opt.en });
+              varietiesJson[v1NameClean] = v1Opt.en;
+            }
+            if (v2Opt && v2NameClean) {
+              chips.push({ label: v2NameClean, value: v2Opt.en });
+              varietiesJson[v2NameClean] = v2Opt.en;
+            }
+            if (chips.length === 0) continue;
+
+            let varietyId = Date.now() + newlySavedVariants.length;
+            try {
+              const varRes = await fetch('/api/variants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  itemCd: saved.item_cd,
+                  itemEn: saved.en,
+                  itemAr: saved.ar,
+                  barCd: saved.bar_cd,
+                  categoryCd: String(finalCat.id),
+                  storeName: saved.store_name,
+                  storeNameAr: saved.store_name_ar,
+                  varieties: varietiesJson,
+                  unitPrice: Number(saved.unit_price || 0),
+                  sellingPrice: Number(saved.selling_price || 0),
+                  maxDiscountPercent: Number(saved.max_discount_percent || 0),
+                  qty: 0,
+                  branchCd: 1,
+                  storeId: 1,
+                }),
+              });
+              if (varRes.ok) {
+                const varData = await varRes.json();
+                if (varData?.variety?.variety_id) {
+                  varietyId = Number(varData.variety.variety_id);
+                }
+              }
+            } catch {
+              // fallback
+            }
+
+            newlySavedVariants.push({
+              id: varietyId,
+              chips,
+              displayLabel: chips.map((c) => c.value).join(' • '),
+              supplierPrice: saved.unit_price || '0',
+              sellingPrice: saved.selling_price || '0',
+              discountPercent: saved.max_discount_percent || '0',
+              qty: 0,
+              storeName: saved.store_name || 'test1',
+              branchName: saved.branch_name || 'Head Office',
+            });
+          }
+        }
+      }
+
       saved = {
         ...saved,
         parent_category_id:
@@ -664,7 +799,21 @@ export function VendorProducts() {
             : String(finalCat.id),
         category_cd: String(finalCat.id),
         category_name: finalCat.en,
+        ...(newlySavedVariants.length > 0
+          ? {
+              savedVariants: [
+                ...(saved.savedVariants || []),
+                ...newlySavedVariants,
+              ],
+            }
+          : {}),
       };
+      if (createdV1Vals[0]) {
+        setVariantOneVal(String(createdV1Vals[0].variant_cd));
+      }
+      if (createdV2Vals[0]) {
+        setVariantTwoVal(String(createdV2Vals[0].variant_cd));
+      }
       resetNewCategoryFields();
     }
 
@@ -1814,41 +1963,184 @@ export function VendorProducts() {
               {isEditing &&
               (activeData.parent_category_id === 'other' ||
                 activeData.category_cd === 'other') ? (
-                <div className="aman-new-variant-card">
-                  <div className="aman-new-variant-card__title">
-                    Product Variants
+                newCategoryStep === 'names' ? (
+                  <div className="aman-new-variant-card">
+                    <div className="aman-new-variant-card__title">
+                      Product Variants
+                    </div>
+                    <p className="aman-product-variants-helper">
+                      If products in this category come in different options, such as
+                      color, size, weight, or packaging type, specify the names of
+                      these options below. If no such options are needed, leave the
+                      fields blank.
+                    </p>
+                    <div className="aman-variant-field">
+                      <label className="aman-variant-field__label">
+                        Variant 1 (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        placeholder="e.g. Color"
+                        value={newVariantOneEn}
+                        onChange={(e) => setNewVariantOneEn(e.target.value)}
+                      />
+                    </div>
+                    <div className="aman-variant-field">
+                      <label className="aman-variant-field__label">
+                        Variant 2 (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        className="aman-inline-input"
+                        placeholder="e.g. Size"
+                        value={newVariantTwoEn}
+                        onChange={(e) => setNewVariantTwoEn(e.target.value)}
+                      />
+                    </div>
+                    <p className="aman-product-variants-note">
+                      ⓘ For example, for clothing, you can specify Color and Size to
+                      manage the stock quantity of each color and size combination
+                      separately.
+                    </p>
+                    <div className="aman-product-variants-actions">
+                      <button
+                        type="button"
+                        className="aman-save-variant-btn"
+                        onClick={() => setNewCategoryStep('values')}
+                      >
+                        Continue
+                      </button>
+                    </div>
                   </div>
-                  <p className="aman-product-variants-helper">
-                    If products in this category come in different options, such as
-                    color, size, weight, or packaging type, specify the names of
-                    these options below. If no such options are needed, leave the
-                    fields blank.
-                  </p>
-                  <div className="aman-variant-field">
-                    <label className="aman-variant-field__label">
-                      Variant 1 (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      className="aman-inline-input"
-                      placeholder="e.g. Color"
-                      value={newVariantOneEn}
-                      onChange={(e) => setNewVariantOneEn(e.target.value)}
-                    />
+                ) : (
+                  <div className="aman-new-variant-values-box">
+                    {newVariantOneEn.trim() && (
+                      <div className="aman-variant-value-entry-row">
+                        <span className="aman-variant-label">
+                          {newVariantOneEn.trim()}
+                        </span>
+                        <div className="aman-variant-chips-group">
+                          {newVariantOneValues.map((valText) => (
+                            <button
+                              key={valText}
+                              type="button"
+                              className="aman-variant-chip"
+                              onClick={() =>
+                                setNewVariantOneValues((prev) =>
+                                  prev.filter((v) => v !== valText)
+                                )
+                              }
+                            >
+                              <span>{valText}</span>
+                              <span className="aman-variant-chip__close">×</span>
+                            </button>
+                          ))}
+                          <input
+                            type="text"
+                            className="aman-inline-input aman-variant-value-input"
+                            placeholder="Type a value and press Enter"
+                            value={newVariantOneValInput}
+                            onChange={(e) => setNewVariantOneValInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const clean = newVariantOneValInput.trim();
+                                if (clean && !newVariantOneValues.includes(clean)) {
+                                  setNewVariantOneValues((prev) => [...prev, clean]);
+                                }
+                                setNewVariantOneValInput('');
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="aman-save-variant-btn"
+                            onClick={() => {
+                              const clean = newVariantOneValInput.trim();
+                              if (clean && !newVariantOneValues.includes(clean)) {
+                                setNewVariantOneValues((prev) => [...prev, clean]);
+                              }
+                              setNewVariantOneValInput('');
+                            }}
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {newVariantTwoEn.trim() && (
+                      <div className="aman-variant-value-entry-row">
+                        <span className="aman-variant-label">
+                          {newVariantTwoEn.trim()}
+                        </span>
+                        <div className="aman-variant-chips-group">
+                          {newVariantTwoValues.map((valText) => (
+                            <button
+                              key={valText}
+                              type="button"
+                              className="aman-variant-chip"
+                              onClick={() =>
+                                setNewVariantTwoValues((prev) =>
+                                  prev.filter((v) => v !== valText)
+                                )
+                              }
+                            >
+                              <span>{valText}</span>
+                              <span className="aman-variant-chip__close">×</span>
+                            </button>
+                          ))}
+                          <input
+                            type="text"
+                            className="aman-inline-input aman-variant-value-input"
+                            placeholder="Type a value and press Enter"
+                            value={newVariantTwoValInput}
+                            onChange={(e) => setNewVariantTwoValInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const clean = newVariantTwoValInput.trim();
+                                if (clean && !newVariantTwoValues.includes(clean)) {
+                                  setNewVariantTwoValues((prev) => [...prev, clean]);
+                                }
+                                setNewVariantTwoValInput('');
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="aman-save-variant-btn"
+                            onClick={() => {
+                              const clean = newVariantTwoValInput.trim();
+                              if (clean && !newVariantTwoValues.includes(clean)) {
+                                setNewVariantTwoValues((prev) => [...prev, clean]);
+                              }
+                              setNewVariantTwoValInput('');
+                            }}
+                          >
+                            Add
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="aman-product-variants-helper">
+                      Saved together with the item, with the prices of the item.
+                      After saving, click Edit on this side to change its prices and
+                      Qty.
+                    </p>
+                    <div>
+                      <button
+                        type="button"
+                        className="aman-link-btn"
+                        onClick={() => setNewCategoryStep('names')}
+                      >
+                        Change variant names
+                      </button>
+                    </div>
                   </div>
-                  <div className="aman-variant-field">
-                    <label className="aman-variant-field__label">
-                      Variant 2 (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      className="aman-inline-input"
-                      placeholder="e.g. Size"
-                      value={newVariantTwoEn}
-                      onChange={(e) => setNewVariantTwoEn(e.target.value)}
-                    />
-                  </div>
-                </div>
+                )
               ) : (
                 <>
                   <div className="aman-saved-variants-chips">
