@@ -143,8 +143,22 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'New Variant name is required.' });
         }
         const unitCd = body.unitCd ? Number(body.unitCd) : null;
+        const vName = String(body.variantName || en).trim();
+
+        // Reuse existing variant_name_ref if it already exists (case-insensitive)
+        const existingRes = await supabaseFetch(
+          `variant_name_ref?variant_name=ilike.${encodeURIComponent(vName)}&select=variant_name_cd,variant_name,en,ar,unit_cd&limit=1`,
+          { schema: 'inv' }
+        );
+        if (existingRes.ok) {
+          const existingRows = await existingRes.json();
+          if (Array.isArray(existingRows) && existingRows[0]) {
+            return res.status(200).json({ variantName: existingRows[0] });
+          }
+        }
+
         const payload = {
-          variant_name: String(body.variantName || en).trim(),
+          variant_name: vName,
           en,
           ar,
           unit_cd: unitCd,
