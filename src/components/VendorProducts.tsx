@@ -256,7 +256,6 @@ export function VendorProducts() {
   const [newVariantTwoValues, setNewVariantTwoValues] = useState<string[]>([]);
   const [newVariantOneValInput, setNewVariantOneValInput] = useState('');
   const [newVariantTwoValInput, setNewVariantTwoValInput] = useState('');
-  const [activeNewVarValSlot, setActiveNewVarValSlot] = useState<1 | 2 | null>(null);
 
   // New Variant Value ("Other") inside + popover
   const [otherVariantSlot, setOtherVariantSlot] = useState<1 | 2 | null>(null);
@@ -521,7 +520,6 @@ export function VendorProducts() {
     setNewVariantTwoValues([]);
     setNewVariantOneValInput('');
     setNewVariantTwoValInput('');
-    setActiveNewVarValSlot(null);
   };
 
   const resetOtherBrandAndUnit = () => {
@@ -2015,19 +2013,10 @@ export function VendorProducts() {
                 ) : (
                   <div className="aman-new-variant-values-box">
                     {newVariantOneEn.trim() && (
-                      <div className="aman-variant-row">
-                        <button
-                          type="button"
-                          className={`aman-variant-trigger ${
-                            activeNewVarValSlot === 1 ? 'aman-variant-trigger--open' : ''
-                          }`}
-                          onClick={() =>
-                            setActiveNewVarValSlot((prev) => (prev === 1 ? null : 1))
-                          }
-                        >
-                          <span>{newVariantOneEn.trim()}</span>
-                          <span className="aman-variant-trigger__plus">+</span>
-                        </button>
+                      <div className="aman-variant-value-entry-row">
+                        <span className="aman-variant-label">
+                          {newVariantOneEn.trim()}
+                        </span>
                         <div className="aman-variant-chips-group">
                           {newVariantOneValues.map((valText) => (
                             <button
@@ -2044,7 +2033,7 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          {activeNewVarValSlot === 1 && (
+                          {newVariantOneValues.length === 0 && (
                             <>
                               <input
                                 type="text"
@@ -2060,7 +2049,6 @@ export function VendorProducts() {
                                       setNewVariantOneValues((prev) => [...prev, clean]);
                                     }
                                     setNewVariantOneValInput('');
-                                    setActiveNewVarValSlot(null);
                                   }
                                 }}
                               />
@@ -2073,7 +2061,6 @@ export function VendorProducts() {
                                     setNewVariantOneValues((prev) => [...prev, clean]);
                                   }
                                   setNewVariantOneValInput('');
-                                  setActiveNewVarValSlot(null);
                                 }}
                               >
                                 Add
@@ -2085,19 +2072,10 @@ export function VendorProducts() {
                     )}
 
                     {newVariantTwoEn.trim() && (
-                      <div className="aman-variant-row">
-                        <button
-                          type="button"
-                          className={`aman-variant-trigger ${
-                            activeNewVarValSlot === 2 ? 'aman-variant-trigger--open' : ''
-                          }`}
-                          onClick={() =>
-                            setActiveNewVarValSlot((prev) => (prev === 2 ? null : 2))
-                          }
-                        >
-                          <span>{newVariantTwoEn.trim()}</span>
-                          <span className="aman-variant-trigger__plus">+</span>
-                        </button>
+                      <div className="aman-variant-value-entry-row">
+                        <span className="aman-variant-label">
+                          {newVariantTwoEn.trim()}
+                        </span>
                         <div className="aman-variant-chips-group">
                           {newVariantTwoValues.map((valText) => (
                             <button
@@ -2114,7 +2092,7 @@ export function VendorProducts() {
                               <span className="aman-variant-chip__close">×</span>
                             </button>
                           ))}
-                          {activeNewVarValSlot === 2 && (
+                          {newVariantTwoValues.length === 0 && (
                             <>
                               <input
                                 type="text"
@@ -2130,7 +2108,6 @@ export function VendorProducts() {
                                       setNewVariantTwoValues((prev) => [...prev, clean]);
                                     }
                                     setNewVariantTwoValInput('');
-                                    setActiveNewVarValSlot(null);
                                   }
                                 }}
                               />
@@ -2143,7 +2120,6 @@ export function VendorProducts() {
                                     setNewVariantTwoValues((prev) => [...prev, clean]);
                                   }
                                   setNewVariantTwoValInput('');
-                                  setActiveNewVarValSlot(null);
                                 }}
                               >
                                 Add
@@ -2517,40 +2493,74 @@ export function VendorProducts() {
                     )}
                   </strong>
                 </div>
-                <table className="aman-items-table">
-                  <thead>
-                    <tr>
-                      <th>Variant</th>
-                      <th>Store • Branch</th>
-                      <th>Qty</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(activeData.savedVariants || []).length > 0 ? (
-                      (activeData.savedVariants || []).map((sv) => (
-                        <tr key={sv.id}>
-                          <td>{sv.displayLabel}</td>
-                          <td>
-                            {sv.storeName} • {sv.branchName}
-                          </td>
-                          <td>
-                            <span className="aman-qty-pill">{sv.qty}</span>
-                          </td>
+                {(() => {
+                  const savedList = activeData.savedVariants || [];
+                  const variantCols: string[] = [];
+                  for (const sv of savedList) {
+                    for (const chip of sv.chips) {
+                      if (!variantCols.includes(chip.label)) {
+                        variantCols.push(chip.label);
+                      }
+                    }
+                  }
+                  return (
+                    <table className="aman-items-table">
+                      <thead>
+                        <tr>
+                          {variantCols.length > 0 ? (
+                            variantCols.map((col) => <th key={col}>{col}</th>)
+                          ) : (
+                            <th>Variant</th>
+                          )}
+                          <th>Store</th>
+                          <th>Qty</th>
                         </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td>Standard</td>
-                        <td>
-                          {activeData.store_name} • {activeData.branch_name}
-                        </td>
-                        <td>
-                          <span className="aman-qty-pill">0</span>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody>
+                        {savedList.length > 0 ? (
+                          savedList.map((sv) => (
+                            <tr key={sv.id}>
+                              {variantCols.length > 0 ? (
+                                variantCols.map((col) => {
+                                  const found = sv.chips.find(
+                                    (c) => c.label === col
+                                  );
+                                  return (
+                                    <td key={col}>
+                                      {found
+                                        ? found.unit
+                                          ? `${found.value} ${found.unit}`
+                                          : found.value
+                                        : '-'}
+                                    </td>
+                                  );
+                                })
+                              ) : (
+                                <td>{sv.displayLabel}</td>
+                              )}
+                              <td>{sv.storeName}</td>
+                              <td>
+                                <span className="aman-qty-pill">{sv.qty}</span>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            {variantCols.length > 0 ? (
+                              variantCols.map((col) => <td key={col}>-</td>)
+                            ) : (
+                              <td>Standard</td>
+                            )}
+                            <td>{activeData.store_name}</td>
+                            <td>
+                              <span className="aman-qty-pill">0</span>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  );
+                })()}
               </div>
             </div>
           ) : activeTab === 'store' ? (
