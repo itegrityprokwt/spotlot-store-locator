@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Pencil,
   Save,
+  Loader2,
   Check,
   MoreVertical,
   Package,
@@ -267,6 +268,7 @@ export function VendorProducts() {
   const [variantTwoVal, setVariantTwoVal] = useState('');
   const [openVariantSlot, setOpenVariantSlot] = useState<1 | 2 | null>(null);
   const [isEditingVariants, setIsEditingVariants] = useState(false);
+  const [isSavingItem, setIsSavingItem] = useState(false);
   const [variantSupplierPrice, setVariantSupplierPrice] = useState('');
   const [variantSellingPrice, setVariantSellingPrice] = useState('');
   const [variantDiscount, setVariantDiscount] = useState('');
@@ -454,7 +456,17 @@ export function VendorProducts() {
                   branchName: item.branch_name || 'Head Office',
                 };
               });
-              return { ...item, savedVariants: mapped };
+              return {
+                ...item,
+                ...(item.unit_price === '0' && mapped[0]
+                  ? {
+                      unit_price: mapped[0].supplierPrice,
+                      selling_price: mapped[0].sellingPrice,
+                      max_discount_percent: mapped[0].discountPercent,
+                    }
+                  : {}),
+                savedVariants: mapped,
+              };
             });
           });
         }
@@ -625,7 +637,9 @@ export function VendorProducts() {
   };
 
   const handleSave = async () => {
-    if (!draft) return;
+    if (!draft || isSavingItem) return;
+    setIsSavingItem(true);
+    try {
     const cleanEn = draft.en.trim() || `Item ${draft.item_cd}`;
     const cleanAr = draft.ar.trim() || cleanEn;
     let saved: ProductItem = { ...draft, en: cleanEn, ar: cleanAr };
@@ -1016,8 +1030,15 @@ export function VendorProducts() {
       setSaveNotice('Item updated.');
     }
 
+    setVariantSupplierPrice(saved.unit_price || '0');
+    setVariantSellingPrice(saved.selling_price || '0');
+    setVariantDiscount(saved.max_discount_percent || '0');
+    setVariantQty('0');
     setDraft(saved);
     setIsEditing(false);
+    } finally {
+      setIsSavingItem(false);
+    }
   };
 
   const activeData =
@@ -1402,10 +1423,15 @@ export function VendorProducts() {
                       type="button"
                       className="aman-icon-btn aman-icon-btn--primary"
                       onClick={handleSave}
-                      title="Save"
+                      disabled={isSavingItem}
+                      title={isSavingItem ? 'Saving...' : 'Save'}
                       aria-label="Save item"
                     >
-                      <Save size={16} strokeWidth={2} />
+                      {isSavingItem ? (
+                        <Loader2 size={16} strokeWidth={2} className="aman-spin" />
+                      ) : (
+                        <Save size={16} strokeWidth={2} />
+                      )}
                     </button>
                   ) : (
                     <button
