@@ -3009,18 +3009,17 @@ export function VendorProducts() {
                               placeholder={activeData.max_discount_percent || '0'}
                             />
                           </div>
-                        </div>
-
-                        <div className="aman-variant-field">
-                          <label className="aman-variant-field__label">Qty</label>
-                          <input
-                            type="number"
-                            min="0"
-                            className="aman-inline-input"
-                            value={variantQty}
-                            onChange={(e) => setVariantQty(e.target.value)}
-                            placeholder="0"
-                          />
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">Qty</label>
+                            <input
+                              type="number"
+                              min="0"
+                              className="aman-inline-input"
+                              value={variantQty}
+                              onChange={(e) => setVariantQty(e.target.value)}
+                              placeholder="0"
+                            />
+                          </div>
                         </div>
 
                         <div>
