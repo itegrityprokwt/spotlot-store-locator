@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Pencil,
   Save,
+  X,
   Loader2,
   Check,
   MoreVertical,
@@ -268,6 +269,7 @@ export function VendorProducts() {
   const [variantTwoVal, setVariantTwoVal] = useState('');
   const [openVariantSlot, setOpenVariantSlot] = useState<1 | 2 | null>(null);
   const [isEditingVariants, setIsEditingVariants] = useState(false);
+  const [isCustomVariantsOpen, setIsCustomVariantsOpen] = useState(false);
   const [isSavingItem, setIsSavingItem] = useState(false);
   const [variantSupplierPrice, setVariantSupplierPrice] = useState('');
   const [variantSellingPrice, setVariantSellingPrice] = useState('');
@@ -563,6 +565,7 @@ export function VendorProducts() {
     setVariantTwoVal('');
     setOpenVariantSlot(null);
     setIsEditingVariants(false);
+    setIsCustomVariantsOpen(false);
     setVariantSupplierPrice(item.unit_price || '');
     setVariantSellingPrice(item.selling_price || '');
     setVariantDiscount(item.max_discount_percent || '');
@@ -616,6 +619,7 @@ export function VendorProducts() {
     setIsAddingNew(true);
     setIsEditing(true);
     setIsEditingVariants(false);
+    setIsCustomVariantsOpen(false);
     setSaveNotice(null);
   };
 
@@ -917,7 +921,19 @@ export function VendorProducts() {
       if (createdV2Vals[0]) {
         setVariantTwoVal(String(createdV2Vals[0].variant_cd));
       }
-      resetNewCategoryFields();
+      if (
+        !newVariantOneEn.trim() &&
+        !newVariantTwoEn.trim() &&
+        newVariantOneValues.length === 0 &&
+        newVariantTwoValues.length === 0
+      ) {
+        setIsCustomVariantsOpen(true);
+        setIsEditingVariants(true);
+        setNewCategoryStep('names');
+      } else {
+        resetNewCategoryFields();
+        setIsCustomVariantsOpen(false);
+      }
     }
 
     if (draft.brand_cd === 'other' && newBrandEn.trim()) {
@@ -1161,6 +1177,257 @@ export function VendorProducts() {
       setVariantSellingPrice(activeData.selling_price || '');
       setVariantDiscount(activeData.max_discount_percent || '');
       setVariantQty('');
+    }
+  };
+
+  const handleSaveCustomVariants = async () => {
+    if (!activeData || savingVariant) return;
+    setSavingVariant(true);
+    try {
+      const createVariantNameIfProvided = async (
+        nameText: string
+      ): Promise<number | null> => {
+        const clean = nameText.trim();
+        if (!clean) return null;
+        const existing = variantNames.find(
+          (vn) => vn.en.toLowerCase() === clean.toLowerCase()
+        );
+        if (existing) return existing.variant_name_cd;
+
+        let createdVn: VariantNameRef = {
+          variant_name_cd:
+            variantNames.reduce((m, v) => Math.max(m, v.variant_name_cd), 0) + 1,
+          variant_name: clean,
+          en: clean,
+          ar: clean,
+          unit_cd: null,
+        };
+        try {
+          const vnRes = await fetch('/api/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              entity: 'variant_name',
+              en: clean,
+              ar: clean,
+            }),
+          });
+          if (vnRes.ok) {
+            const vnData = await vnRes.json();
+            if (vnData?.variantName) {
+              createdVn = vnData.variantName as VariantNameRef;
+            }
+          }
+        } catch {
+          // fallback
+        }
+        setVariantNames((prev) =>
+          prev.some((v) => v.variant_name_cd === createdVn.variant_name_cd)
+            ? prev
+            : [...prev, createdVn]
+        );
+        return createdVn.variant_name_cd;
+      };
+
+      const resolvedV1 = await createVariantNameIfProvided(newVariantOneEn);
+      const resolvedV2 = await createVariantNameIfProvided(newVariantTwoEn);
+
+      const targetCatObj =
+        categories.find((c) => String(c.id) === activeData.category_cd) ||
+        categories.find((c) => String(c.id) === activeData.parent_category_id);
+
+      if (targetCatObj && (resolvedV1 || resolvedV2)) {
+        let updatedCat: CategoryRef = {
+          ...targetCatObj,
+          variant_one_name: resolvedV1 ?? targetCatObj.variant_one_name ?? null,
+          variant_two_name: resolvedV2 ?? targetCatObj.variant_two_name ?? null,
+        };
+        try {
+          const catRes = await fetch('/api/categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              parentId: targetCatObj.parent_id,
+              en: targetCatObj.en,
+              ar: targetCatObj.ar || targetCatObj.en,
+              variantOneName: resolvedV1,
+              variantTwoName: resolvedV2,
+            }),
+          });
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            if (catData?.category) {
+              updatedCat = catData.category as CategoryRef;
+            }
+          }
+        } catch {
+          // fallback
+        }
+        setCategories((prev) =>
+          prev.map((c) => (c.id === updatedCat.id ? updatedCat : c))
+        );
+      }
+
+      const createVariantValues = async (
+        vals: string[],
+        variantNameCd: number | null
+      ) => {
+        if (!variantNameCd || vals.length === 0) return [];
+        const createdList: VariantValueRef[] = [];
+        for (const valText of vals) {
+          let createdVv: VariantValueRef = {
+            variant_cd:
+              variantValues.reduce((m, v) => Math.max(m, v.variant_cd), 0) +
+              createdList.length +
+              1,
+            en: valText,
+            ar: valText,
+            variant_name_cd: variantNameCd,
+          };
+          try {
+            const vvRes = await fetch('/api/categories', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                entity: 'variant_value',
+                en: valText,
+                ar: valText,
+                variantNameCd,
+              }),
+            });
+            if (vvRes.ok) {
+              const vvData = await vvRes.json();
+              if (vvData?.variantValue) {
+                createdVv = vvData.variantValue as VariantValueRef;
+              }
+            }
+          } catch {
+            // fallback
+          }
+          createdList.push(createdVv);
+        }
+        if (createdList.length > 0) {
+          setVariantValues((prev) => [...prev, ...createdList]);
+        }
+        return createdList;
+      };
+
+      const createdV1Vals = await createVariantValues(
+        newVariantOneValues,
+        resolvedV1
+      );
+      const createdV2Vals = await createVariantValues(
+        newVariantTwoValues,
+        resolvedV2
+      );
+
+      const v1NameClean = newVariantOneEn.trim();
+      const v2NameClean = newVariantTwoEn.trim();
+      const newlySavedVariants: SavedVariant[] = [];
+
+      const supPrice = variantSupplierPrice || activeData.unit_price || '0';
+      const selPrice = variantSellingPrice || activeData.selling_price || '0';
+      const discPct =
+        variantDiscount || activeData.max_discount_percent || '0';
+      const qtyNum = Number(variantQty || 0);
+
+      if (createdV1Vals.length > 0 || createdV2Vals.length > 0) {
+        const list1 = createdV1Vals.length > 0 ? createdV1Vals : [null];
+        const list2 = createdV2Vals.length > 0 ? createdV2Vals : [null];
+
+        for (const v1Opt of list1) {
+          for (const v2Opt of list2) {
+            const chips: SavedVariantChip[] = [];
+            const varietiesJson: Record<string, string> = {};
+            if (v1Opt && v1NameClean) {
+              chips.push({ label: v1NameClean, value: v1Opt.en });
+              varietiesJson[v1NameClean] = v1Opt.en;
+            }
+            if (v2Opt && v2NameClean) {
+              chips.push({ label: v2NameClean, value: v2Opt.en });
+              varietiesJson[v2NameClean] = v2Opt.en;
+            }
+            if (chips.length === 0) continue;
+
+            let varietyId = Date.now() + newlySavedVariants.length;
+            try {
+              const varRes = await fetch('/api/variants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  itemCd: activeData.item_cd,
+                  itemEn: activeData.en,
+                  itemAr: activeData.ar,
+                  barCd: activeData.bar_cd,
+                  categoryCd: String(activeData.category_cd),
+                  storeName: activeData.store_name,
+                  storeNameAr: activeData.store_name_ar,
+                  varieties: varietiesJson,
+                  unitPrice: Number(supPrice),
+                  sellingPrice: Number(selPrice),
+                  maxDiscountPercent: Number(discPct),
+                  qty: qtyNum,
+                  branchCd: 1,
+                  storeId: 1,
+                }),
+              });
+              if (varRes.ok) {
+                const varData = await varRes.json();
+                if (varData?.variety?.variety_id) {
+                  varietyId = Number(varData.variety.variety_id);
+                }
+              }
+            } catch {
+              // fallback
+            }
+
+            newlySavedVariants.push({
+              id: varietyId,
+              chips,
+              displayLabel: chips.map((c) => c.value).join(' • '),
+              supplierPrice: supPrice,
+              sellingPrice: selPrice,
+              discountPercent: discPct,
+              qty: qtyNum,
+              storeName: activeData.store_name || 'test1',
+              branchName: activeData.branch_name || 'Head Office',
+            });
+          }
+        }
+      }
+
+      if (newlySavedVariants.length > 0) {
+        const updatedVariants = [
+          ...(activeData.savedVariants || []),
+          ...newlySavedVariants,
+        ];
+        setItems((prev) =>
+          prev.map((it) =>
+            it.item_cd === activeData.item_cd
+              ? { ...it, savedVariants: updatedVariants }
+              : it
+          )
+        );
+        setDraft((prev) =>
+          prev && prev.item_cd === activeData.item_cd
+            ? { ...prev, savedVariants: updatedVariants }
+            : prev
+        );
+      }
+
+      if (createdV1Vals[0]) {
+        setVariantOneVal(String(createdV1Vals[0].variant_cd));
+      }
+      if (createdV2Vals[0]) {
+        setVariantTwoVal(String(createdV2Vals[0].variant_cd));
+      }
+
+      resetNewCategoryFields();
+      setIsCustomVariantsOpen(false);
+      setIsEditingVariants(false);
+      setSaveNotice('Variant saved.');
+    } finally {
+      setSavingVariant(false);
     }
   };
 
@@ -2069,6 +2336,38 @@ export function VendorProducts() {
             </div>
           ) : activeTab === 'stores' ? (
             <div className="aman-items-tab-body">
+              {isCustomVariantsOpen && (
+                <div className="aman-variants-edit-bar">
+                  <button
+                    type="button"
+                    className="aman-plain-icon-btn"
+                    onClick={handleSaveCustomVariants}
+                    disabled={savingVariant}
+                    title="Save variants"
+                    aria-label="Save variants"
+                  >
+                    {savingVariant ? (
+                      <Loader2 size={16} className="aman-spin" />
+                    ) : (
+                      <Save size={16} strokeWidth={1.9} />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="aman-plain-icon-btn"
+                    onClick={() => {
+                      resetNewCategoryFields();
+                      setIsCustomVariantsOpen(false);
+                      setIsEditingVariants(false);
+                    }}
+                    disabled={savingVariant}
+                    title="Cancel"
+                    aria-label="Cancel variants"
+                  >
+                    <X size={17} strokeWidth={1.9} />
+                  </button>
+                </div>
+              )}
               <input
                 ref={imageInputRef}
                 type="file"
@@ -2105,9 +2404,10 @@ export function VendorProducts() {
                 <div className="aman-item-title-block">{activeData.en}</div>
               )}
 
-              {isEditing &&
-              (activeData.parent_category_id === 'other' ||
-                activeData.category_cd === 'other') ? (
+              {(isEditing &&
+                (activeData.parent_category_id === 'other' ||
+                  activeData.category_cd === 'other')) ||
+              isCustomVariantsOpen ? (
                 newCategoryStep === 'names' ? (
                   <div className="aman-new-variant-card">
                     <div className="aman-new-variant-card__title">
@@ -2274,6 +2574,97 @@ export function VendorProducts() {
                               </button>
                             </>
                           )}
+                        </div>
+                      </div>
+                    )}
+
+                    {(newVariantOneValues.length > 0 ||
+                      newVariantTwoValues.length > 0) && (
+                      <div className="aman-variant-details-card">
+                        <div className="aman-variant-details-card__header">
+                          <div>
+                            <div className="aman-variant-details-card__title">
+                              {[
+                                newVariantOneValues[0],
+                                newVariantTwoValues[0],
+                              ]
+                                .filter(Boolean)
+                                .join(' • ')}
+                            </div>
+                            <div className="aman-variant-details-card__status">
+                              Not saved yet
+                            </div>
+                          </div>
+                          {isCustomVariantsOpen && (
+                            <button
+                              type="button"
+                              className="aman-save-variant-btn"
+                              onClick={handleSaveCustomVariants}
+                              disabled={savingVariant}
+                            >
+                              {savingVariant ? (
+                                <>
+                                  <Loader2 size={14} className="aman-spin" />
+                                  <span>Saving...</span>
+                                </>
+                              ) : (
+                                'Save variant'
+                              )}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="aman-variant-details-grid">
+                          <div className="aman-variant-metric">
+                            <span className="aman-variant-metric__label">
+                              Supplier Price
+                            </span>
+                            <input
+                              type="number"
+                              className="aman-variant-metric__input"
+                              value={variantSupplierPrice}
+                              onChange={(e) =>
+                                setVariantSupplierPrice(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-metric">
+                            <span className="aman-variant-metric__label">
+                              Selling price
+                            </span>
+                            <input
+                              type="number"
+                              className="aman-variant-metric__input"
+                              value={variantSellingPrice}
+                              onChange={(e) =>
+                                setVariantSellingPrice(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-metric">
+                            <span className="aman-variant-metric__label">
+                              Discount %
+                            </span>
+                            <input
+                              type="number"
+                              className="aman-variant-metric__input"
+                              value={variantDiscount}
+                              onChange={(e) =>
+                                setVariantDiscount(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-metric">
+                            <span className="aman-variant-metric__label">
+                              Qty
+                            </span>
+                            <input
+                              type="number"
+                              className="aman-variant-metric__input"
+                              value={variantQty}
+                              onChange={(e) => setVariantQty(e.target.value)}
+                            />
+                          </div>
                         </div>
                       </div>
                     )}
