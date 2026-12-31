@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Upload, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Eye, EyeOff, Loader2, Upload, Wrench } from 'lucide-react';
 import type { AuthUser } from '../types';
 import type { AccountView } from './UserProfileMenu';
 
@@ -30,6 +30,16 @@ export function AccountModal({
   const [authPassword, setAuthPassword] = useState('');
   const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+
+  useEffect(() => {
+    const handlePageShow = () => {
+      setIsSubmitting(false);
+      setIsGoogleSubmitting(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
 
   const [newUsername, setNewUsername] = useState(currentName);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -60,6 +70,8 @@ export function AccountModal({
 
     setIsSubmitting(true);
     setFeedback(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch('/api/auth/signin', {
         method: 'POST',
@@ -68,6 +80,7 @@ export function AccountModal({
           identifier: identifier.trim(),
           password: authPassword,
         }),
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -76,9 +89,17 @@ export function AccountModal({
       }
       onAuthSuccess(data.user as AuthUser);
       onClose();
-    } catch {
-      setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setFeedback({
+          kind: 'error',
+          text: 'Network is slow and the request timed out. Please try again.',
+        });
+      } else {
+        setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
@@ -92,6 +113,8 @@ export function AccountModal({
 
     setIsSubmitting(true);
     setFeedback(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -101,6 +124,7 @@ export function AccountModal({
           email: regEmail.trim(),
           password: authPassword,
         }),
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -109,9 +133,17 @@ export function AccountModal({
       }
       onAuthSuccess(data.user as AuthUser);
       onClose();
-    } catch {
-      setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setFeedback({
+          kind: 'error',
+          text: 'Network is slow and the request timed out. Please try again.',
+        });
+      } else {
+        setFeedback({ kind: 'error', text: 'Network error. Please try again.' });
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
@@ -191,11 +223,32 @@ export function AccountModal({
     }
   };
 
-  const handleGoogleContinue = () => {
-    setIsSubmitting(true);
+  const handleGoogleContinue = async () => {
+    if (isGoogleSubmitting || isSubmitting) return;
+    setIsGoogleSubmitting(true);
     setFeedback(null);
-    const redirectTo = window.location.origin;
-    window.location.href = `/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`;
+    try {
+      const res = await fetch('/api/auth/google?check=1');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.enabled) {
+        setFeedback({
+          kind: 'error',
+          text:
+            data?.error ||
+            'Google Sign-In is not enabled in Supabase yet. Please register or sign in with your email and password.',
+        });
+        setIsGoogleSubmitting(false);
+        return;
+      }
+      const redirectTo = window.location.origin;
+      window.location.href = `/api/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`;
+    } catch {
+      setFeedback({
+        kind: 'error',
+        text: 'Could not reach Google Sign-In. Please try again.',
+      });
+      setIsGoogleSubmitting(false);
+    }
   };
 
   return (
@@ -229,9 +282,16 @@ export function AccountModal({
               type="button"
               className="account-google-btn"
               onClick={handleGoogleContinue}
-              disabled={isSubmitting}
+              disabled={isGoogleSubmitting || isSubmitting}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              {isGoogleSubmitting ? (
+                <>
+                  <Loader2 size={16} className="aman-spin" />
+                  <span>Connecting to Google…</span>
+                </>
+              ) : (
+                <>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -250,6 +310,8 @@ export function AccountModal({
                 />
               </svg>
               <span>Continue with Google</span>
+                </>
+              )}
             </button>
 
             <div className="account-divider">
@@ -308,7 +370,14 @@ export function AccountModal({
             )}
 
             <button type="submit" className="account-submit-btn" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing In…' : 'Sign In'}
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="aman-spin" />
+                  <span>Signing In…</span>
+                </>
+              ) : (
+                'Sign In'
+              )}
             </button>
 
             <button
@@ -340,6 +409,8 @@ export function AccountModal({
                   setFeedback(null);
                   setAuthPassword('');
                   setShowAuthPassword(false);
+                  setIsSubmitting(false);
+                  setIsGoogleSubmitting(false);
                   onSwitchView({ type: 'register' });
                 }}
               >
@@ -365,9 +436,16 @@ export function AccountModal({
               type="button"
               className="account-google-btn"
               onClick={handleGoogleContinue}
-              disabled={isSubmitting}
+              disabled={isGoogleSubmitting || isSubmitting}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              {isGoogleSubmitting ? (
+                <>
+                  <Loader2 size={16} className="aman-spin" />
+                  <span>Connecting to Google…</span>
+                </>
+              ) : (
+                <>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -386,6 +464,8 @@ export function AccountModal({
                 />
               </svg>
               <span>Continue with Google</span>
+                </>
+              )}
             </button>
 
             <div className="account-divider">
@@ -461,7 +541,14 @@ export function AccountModal({
             )}
 
             <button type="submit" className="account-submit-btn" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating Account…' : 'Register'}
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="aman-spin" />
+                  <span>Creating Account…</span>
+                </>
+              ) : (
+                'Register'
+              )}
             </button>
 
             <p className="account-switch-text">
@@ -473,6 +560,8 @@ export function AccountModal({
                   setFeedback(null);
                   setAuthPassword('');
                   setShowAuthPassword(false);
+                  setIsSubmitting(false);
+                  setIsGoogleSubmitting(false);
                   onSwitchView({ type: 'signin' });
                 }}
               >

@@ -9,11 +9,40 @@ import crypto from 'node:crypto';
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
-      const { url } = getSupabaseConfig();
+      const { url, serviceKey } = getSupabaseConfig();
       const redirectTo =
         typeof req.query?.redirectTo === 'string' && req.query.redirectTo
           ? req.query.redirectTo
           : 'https://www.spotlot.com';
+
+      let googleEnabled = false;
+      try {
+        const settingsRes = await fetch(`${url}/auth/v1/settings`, {
+          headers: { apikey: serviceKey },
+        });
+        if (settingsRes.ok) {
+          const settings = await settingsRes.json();
+          googleEnabled = Boolean(settings?.external?.google);
+        }
+      } catch {
+        googleEnabled = false;
+      }
+
+      if (req.query?.check === '1') {
+        return res.status(200).json({
+          enabled: googleEnabled,
+          error: googleEnabled
+            ? null
+            : 'Google Sign-In is not enabled in Supabase yet. Please register or sign in with your email and password.',
+        });
+      }
+
+      if (!googleEnabled) {
+        return res.status(400).json({
+          error:
+            'Google Sign-In is not enabled in Supabase yet. Please enable Google provider in Supabase Authentication settings or sign in with email and password.',
+        });
+      }
 
       const authorizeUrl = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
       res.writeHead(302, { Location: authorizeUrl });
