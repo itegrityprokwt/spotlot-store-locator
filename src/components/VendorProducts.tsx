@@ -2580,22 +2580,77 @@ export function VendorProducts() {
 
                     {(newVariantOneValues.length > 0 ||
                       newVariantTwoValues.length > 0) && (
-                      <div className="aman-variant-details-card">
-                        <div className="aman-variant-details-card__header">
-                          <div>
-                            <div className="aman-variant-details-card__title">
-                              {[
-                                newVariantOneValues[0],
-                                newVariantTwoValues[0],
-                              ]
-                                .filter(Boolean)
-                                .join(' • ')}
-                            </div>
-                            <div className="aman-variant-details-card__status">
-                              Not saved yet
-                            </div>
+                      <div className="aman-new-variant-card">
+                        <div>
+                          <div className="aman-new-variant-card__title">
+                            {[
+                              newVariantOneValues[0],
+                              newVariantTwoValues[0],
+                            ]
+                              .filter(Boolean)
+                              .join(' • ')}
                           </div>
-                          {isCustomVariantsOpen && (
+                          <div className="aman-variant-status aman-variant-status--unsaved">
+                            Not saved yet
+                          </div>
+                        </div>
+
+                        <div className="aman-variant-readonly-grid">
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Supplier Price
+                            </label>
+                            <input
+                              type="number"
+                              className="aman-inline-input"
+                              value={variantSupplierPrice}
+                              onChange={(e) =>
+                                setVariantSupplierPrice(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Selling price
+                            </label>
+                            <input
+                              type="number"
+                              className="aman-inline-input"
+                              value={variantSellingPrice}
+                              onChange={(e) =>
+                                setVariantSellingPrice(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Discount %
+                            </label>
+                            <input
+                              type="number"
+                              className="aman-inline-input"
+                              value={variantDiscount}
+                              onChange={(e) =>
+                                setVariantDiscount(e.target.value)
+                              }
+                            />
+                          </div>
+                          <div className="aman-variant-field">
+                            <label className="aman-variant-field__label">
+                              Qty
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              className="aman-inline-input"
+                              value={variantQty}
+                              onChange={(e) => setVariantQty(e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        {isCustomVariantsOpen && (
+                          <div>
                             <button
                               type="button"
                               className="aman-save-variant-btn"
@@ -2611,61 +2666,8 @@ export function VendorProducts() {
                                 'Save variant'
                               )}
                             </button>
-                          )}
-                        </div>
-
-                        <div className="aman-variant-details-grid">
-                          <div className="aman-variant-metric">
-                            <span className="aman-variant-metric__label">
-                              Supplier Price
-                            </span>
-                            <input
-                              type="number"
-                              className="aman-variant-metric__input"
-                              value={variantSupplierPrice}
-                              onChange={(e) =>
-                                setVariantSupplierPrice(e.target.value)
-                              }
-                            />
                           </div>
-                          <div className="aman-variant-metric">
-                            <span className="aman-variant-metric__label">
-                              Selling price
-                            </span>
-                            <input
-                              type="number"
-                              className="aman-variant-metric__input"
-                              value={variantSellingPrice}
-                              onChange={(e) =>
-                                setVariantSellingPrice(e.target.value)
-                              }
-                            />
-                          </div>
-                          <div className="aman-variant-metric">
-                            <span className="aman-variant-metric__label">
-                              Discount %
-                            </span>
-                            <input
-                              type="number"
-                              className="aman-variant-metric__input"
-                              value={variantDiscount}
-                              onChange={(e) =>
-                                setVariantDiscount(e.target.value)
-                              }
-                            />
-                          </div>
-                          <div className="aman-variant-metric">
-                            <span className="aman-variant-metric__label">
-                              Qty
-                            </span>
-                            <input
-                              type="number"
-                              className="aman-variant-metric__input"
-                              value={variantQty}
-                              onChange={(e) => setVariantQty(e.target.value)}
-                            />
-                          </div>
-                        </div>
+                        )}
                       </div>
                     )}
 
